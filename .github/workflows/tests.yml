@@ -1,0 +1,29 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.13', cache: pip, cache-dependency-path: 'requirements*.txt'}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests
+      - run: cfn-lint --regions ap-south-1 -t aws/template.yaml
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: node --test tests/search.test.js tests/check.test.js tests/words.test.js
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node --test tests/page.test.js
