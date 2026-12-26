@@ -23,7 +23,7 @@ const Sky = (() => {
     const rim = map.createPane('rim');                      // over the photos, under the outlines: hides their ragged black edge
     rim.style.zIndex = 250;
     rim.ariaHidden = 'true';
-    L.polygon([[[11, 78], [15, 78], [15, 82], [11, 82]], [[S, W], [N, W], [N, E], [S, E]]], { pane: 'rim', renderer: L.svg({ pane: 'rim' }), stroke: false, fillColor: '#1c4a63', fillOpacity: 1, interactive: false }).addTo(map);
+    L.polygon([[[11, 78], [15, 78], [15, 82], [11, 82]], [[S, W], [N, W], [N, E], [S, E]]], { pane: 'rim', renderer: L.svg({ pane: 'rim', padding: .5 }), stroke: false, fillColor: '#1c4a63', fillOpacity: 1, interactive: false }).addTo(map);
     home();
     names = L.layerGroup().addTo(map);
     map.on('click', e => o.onSpot(e.latlng.lat, e.latlng.lng));
