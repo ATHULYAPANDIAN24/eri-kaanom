@@ -2,6 +2,7 @@
 const Sky = (() => {
   const SIZE = 1024, DEEPEST = 12, SHALLOWEST = 9;        // photo tiles, as cut by engine/pictures.py
   const EDGE = [[12.7791, 80.0179], [13.261, 80.3421]];      // engine/area.py in degrees
+  const [S, W, N, E] = [12.7802, 80.0199, 13.2599, 80.3407];  // the largest box that every photo fills
   const INK = { here: '#8fd0ff', small: '#ffffff', shrinking: '#ffd21f', partly: '#ffd21f', missing: '#ff4438' };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -19,6 +20,8 @@ const Sky = (() => {
     map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 18, fadeAnimation: false, maxBounds: L.latLngBounds(EDGE).pad(.25), maxBoundsViscosity: .8 });
     map.attributionControl.setPrefix('').addAttribution('Copernicus Sentinel-2 · Overture · © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>');
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    map.createPane('rim').style.zIndex = 250;              // over the photos, under the outlines: hides their ragged black edge
+    L.polygon([[[11, 78], [15, 78], [15, 82], [11, 82]], [[S, W], [N, W], [N, E], [S, E]]], { pane: 'rim', renderer: L.svg({ pane: 'rim' }), stroke: false, fillColor: '#1c4a63', fillOpacity: 1, interactive: false }).addTo(map);
     home();
     names = L.layerGroup().addTo(map);
     map.on('click', e => o.onSpot(e.latlng.lat, e.latlng.lng));

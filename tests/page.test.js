@@ -28,7 +28,7 @@ async function open(hash = '', { lang = 'en', phone = true, ...more } = {}) {
 }
 const text = (page, what) => page.locator(what).first().innerText();
 const search = async (page, words) => { await page.fill('#q', words); await page.waitForSelector('#hits li'); await page.press('#q', 'Enter'); };
-const fine = async page => { assert.deepEqual(page.problems, []); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'scrolls sideways'); await page.context().close(); };
+const fine = async page => { assert.deepEqual(page.problems, []); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, 'scrolls sideways'); await page.context().close(); };
 
 test('search a lake, fly there, read its card', async () => {
   const p = await open();
@@ -53,6 +53,19 @@ test('a marsh that became factories: inside, and what satellites say', async () 
   const p = await open('#at-1286580-8021210');
   assert.match(await text(p, '.say'), /Yes\. This spot is inside the marsh near Karanai/);
   await fine(p);
+});
+
+test('nothing sticks out of a card, in both languages', async () => {
+  await Promise.all(['en', 'ta'].flatMap(lang => [true, false].flatMap(phone => ['#home', '#lake-3', '#spot-10001', '#new'].map(async hash => {
+    const p = await open(hash, { lang, phone });
+    if (hash.startsWith('#lake')) await p.waitForSelector('.chart');
+    const out = await p.evaluate(() => {
+      const card = document.querySelector('#card'), edge = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight) + 1, line = document.createRange();
+      return [...card.querySelectorAll('h1,h2,p,small,dt,dd,b,em,span')].filter(e => { line.selectNodeContents(e); return line.getBoundingClientRect().right > edge; }).map(e => e.textContent);
+    });
+    assert.deepEqual(out, [], `${hash} ${lang} ${phone ? 'phone' : 'laptop'}`);
+    await fine(p);
+  }))));
 });
 
 test('years play from the start and stop at now', async () => {
