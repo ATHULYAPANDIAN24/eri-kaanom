@@ -83,7 +83,7 @@ node --test tests/search.test.js tests/check.test.js tests/words.test.js
 npm install --no-save playwright && node --test tests/page.test.js
 ```
 
-`.github/workflows/site.yml` runs the daily look and puts the site online. `tests.yml` runs on every push.
+`.github/workflows/site.yml` runs the daily look and puts the site online. In a fork, first choose **GitHub Actions** under Settings > Pages. `tests.yml` runs on every push.
 
 ## On AWS
 
@@ -109,7 +109,7 @@ aws s3 sync web s3://BUCKET/site && aws s3 sync state s3://BUCKET/state      # f
 
 Then put the API address in `web/config.json` and the "Tell me when it changes" form appears.
 
-**Status:** not deployed yet. Both functions were run in Amazon's Lambda image on a laptop-sized machine against a local stand-in for S3, SNS and DynamoDB. The daily job took 50 seconds in 3 GB of memory.
+**Status:** not deployed yet. Both functions were run in Amazon's Lambda image, held to 3 GB of memory, against a local stand-in for S3, SNS and DynamoDB. The daily job took 50 seconds.
 
 ## Where things are
 

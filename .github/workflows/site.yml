@@ -41,8 +41,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Looked at the lakes on $(TZ=Asia/Kolkata date '+%d %b %Y')"
           git push
-      - uses: actions/configure-pages@v5
-        with: {enablement: true}
+      - uses: actions/configure-pages@v5      # needs Settings > Pages > Source: GitHub Actions, once
       - uses: actions/upload-pages-artifact@v4
         with: {path: web}
       - id: online
