@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!engine
+!aws
+**/__pycache__

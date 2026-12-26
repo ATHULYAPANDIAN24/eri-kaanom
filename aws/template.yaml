@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Eri Kaanom. A daily job that reads new satellite passes, a website on CloudFront, a small web API and e-mail alerts.
+
+Parameters:
+  TeamEmail:
+    Type: String
+    Description: Who is told when the daily job fails.
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    LoggingConfig: {LogFormat: JSON}
+    Environment:
+      Variables:
+        ERI_HOME: /tmp/eri
+        BUCKET: !Ref Bucket
+        TABLE: !Ref Table
+        TOPIC_PREFIX: !Sub arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AWS::StackName}-lake-
+
+Resources:
+  # ---- the website ----
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption: {ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      VersioningConfiguration: {Status: Enabled}            # a bad day can be rolled back
+      LifecycleConfiguration:
+        Rules: [{Id: OldVersions, Status: Enabled, NoncurrentVersionExpiration: {NoncurrentDays: 30}}]
+  OnlyCloudFront:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub ${Bucket.Arn}/site/*
+            Condition: {StringEquals: {'AWS:SourceArn': !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Cdn}'}}
+  Access:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig: {Name: !Sub '${AWS::StackName}-s3', OriginAccessControlOriginType: s3, SigningBehavior: always, SigningProtocol: sigv4}
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200                          # includes India
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginPath: /site
+            OriginAccessControlId: !GetAtt Access.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized, obeys our Cache-Control
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+
+  # ---- the daily job ----
+  Daily:
+    Type: AWS::Serverless::Function
+    Metadata: {DockerContext: .., Dockerfile: aws/Dockerfile, DockerTag: engine}
+    Properties:
+      PackageType: Image
+      ImageConfig: {Command: [aws.daily.handler]}
+      MemorySize: 3008                                      # the most a new AWS account allows; the job peaks at 2.5 GB
+      Timeout: 900
+      EphemeralStorage: {Size: 2048}
+      ReservedConcurrentExecutions: 1                       # never two runs at once
+      Environment: {Variables: {SITE: !Sub 'https://${Cdn.DomainName}/'}}
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        DestinationConfig: {OnFailure: {Type: SQS, Destination: !GetAtt Failed.Arn}}
+      Events:
+        EveryEvening:
+          Type: ScheduleV2
+          Properties: {ScheduleExpression: cron(7 21 * * ? *), ScheduleExpressionTimezone: Asia/Kolkata}
+      Policies:
+        - S3CrudPolicy: {BucketName: !Ref Bucket}
+        - DynamoDBWritePolicy: {TableName: !Ref Table}
+        - Statement: [{Effect: Allow, Action: 'sns:Publish', Resource: !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AWS::StackName}-lake-*'}]
+  Failed:
+    Type: AWS::SQS::Queue
+    Properties: {MessageRetentionPeriod: 1209600, SqsManagedSseEnabled: true}
+  Team:
+    Type: AWS::SNS::Topic
+    Properties: {Subscription: [{Protocol: email, Endpoint: !Ref TeamEmail}]}
+  DailyFailed:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The daily look at the lakes failed three times. The last good map is still online.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt Failed.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Team]
+
+  # ---- the web API ----
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+      SSESpecification: {SSEEnabled: true}
+  Http:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration: {AllowOrigins: [!Sub 'https://${Cdn.DomainName}'], AllowMethods: [GET, POST], AllowHeaders: [content-type]}
+      DefaultRouteSettings: {ThrottlingBurstLimit: 20, ThrottlingRateLimit: 10}
+  Api:
+    Type: AWS::Serverless::Function
+    Metadata: {DockerContext: .., Dockerfile: aws/Dockerfile, DockerTag: engine}
+    Properties:
+      PackageType: Image
+      ImageConfig: {Command: [aws.api.handler]}
+      MemorySize: 1024
+      Timeout: 20
+      Events:
+        Check: {Type: HttpApi, Properties: {ApiId: !Ref Http, Path: /check, Method: GET}}
+        Lake: {Type: HttpApi, Properties: {ApiId: !Ref Http, Path: '/lakes/{id}', Method: GET}}
+        Follow: {Type: HttpApi, Properties: {ApiId: !Ref Http, Path: /follow, Method: POST}}
+      Policies:
+        - S3ReadPolicy: {BucketName: !Ref Bucket}
+        - DynamoDBWritePolicy: {TableName: !Ref Table}
+        - Statement: [{Effect: Allow, Action: ['sns:CreateTopic', 'sns:Subscribe'], Resource: !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AWS::StackName}-lake-*'}]
+
+Outputs:
+  Site: {Value: !Sub 'https://${Cdn.DomainName}/'}
+  Api: {Value: !Sub 'https://${Http}.execute-api.${AWS::Region}.amazonaws.com'}
+  Bucket: {Value: !Ref Bucket}
