@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from PIL import Image
 from rasterio.enums import Resampling
-from rasterio.features import shapes
+from rasterio.features import rasterize, shapes
 from rasterio.transform import from_bounds as grid_for
 from rasterio.warp import reproject
 
@@ -111,6 +111,37 @@ def water_facts(count):
     return months, series, now
 
 
+def turned(seasons, hard, new):
+    """When did each lake cell that is hard ground today turn hard? `seasons`: {year: level grid}, oldest first.
+
+    The year with the fewest contradictions wins: hard looks before it and living looks after it both count against it.
+    Cells in `new` are this season's alarms. Returns (row, first column, columns, year) for every run of equal cells.
+    """
+    years, where = np.array(list(seasons)), np.nonzero(hard)
+    looks = np.stack([g[where] for g in seasons.values()], 1)
+    is_hard, alive = looks == HARD, rules.alive(looks)
+    before = np.pad(np.cumsum(is_hard, 1), ((0, 0), (1, 0)))[:, :-1]             # hard looks before each season
+    after = np.cumsum(alive[:, ::-1], 1)[:, ::-1]                                # living looks from it on
+    year = np.where(new[where], years[-1], years[np.argmin(before + after, 1)])
+    row, col = where
+    first = np.r_[True, (np.diff(row) != 0) | (np.diff(col) != 1) | (np.diff(year) != 0)] if len(row) else np.zeros(0, bool)
+    at = np.flatnonzero(first)
+    return np.column_stack([row[at], col[at], np.diff(np.r_[at, len(row)]), year[at]])
+
+
+def save_turned(runs):
+    """web/data/turned.bin: 'ERI2', number of runs, the map box in web-map units (float64 x 4: west, north, east, south),
+    then per run the middle of its left and right end (uint16 x 4, as shares of that box), then its year minus 2000 (uint8)."""
+    box = np.array([area.to_degrees(x, y) for x in (area.X0, area.X1) for y in (area.Y0, area.Y1)])
+    on = lambda lon, lat: ((lon + 180) / 360, (1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2)
+    (west, north), (east, south) = on(box[:, 0].min(), box[:, 1].max()), on(box[:, 0].max(), box[:, 1].min())
+    row, col, long, year = np.asarray(runs).T
+    ends = [on(*map(np.asarray, area.to_degrees(area.X0 + c * area.CELL, area.Y1 - (row + .5) * area.CELL))) for c in (col, col + long)]
+    share = np.column_stack([v for x, y in ends for v in ((x - west) / (east - west), (y - north) / (south - north))])
+    (state.WEB / 'turned.bin').write_bytes(b'ERI2' + np.array([len(row)], '<u4').tobytes() + np.array([west, north, east, south], '<f8').tobytes()
+                                           + (share * 65535).round().astype('<u2').tobytes() + (year - 2000).astype(np.uint8).tobytes())
+
+
 def feed(site, found, names, stamp):
     """Atom feed of alarms, newest first: anyone can follow it with any feed reader."""
     items = sorted((f['properties'] for f in found), key=lambda p: (p['since'], p['no']), reverse=True)[:60]
@@ -118,6 +149,12 @@ def feed(site, found, names, stamp):
                        f'<link href="{site}#spot-{p["no"]}"/><updated>{p["since"]}T00:00:00Z</updated></entry>')
     return ('<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>Eri Kaanom: new alarms</title>'
             f'<id>{site}</id><link href="{site}"/><updated>{stamp}</updated>{"".join(map(entry, items))}</feed>\n')
+
+
+def cells_of(features):
+    """The 10 m cells of a list of spots."""
+    drawn = [(lakes.to_grid(shapely.geometry.shape(f['geometry'])), 1) for f in features]
+    return rasterize(drawn, (area.ROWS, area.COLS), transform=lakes.GRID, dtype=np.uint8).astype(bool) if drawn else np.zeros((area.ROWS, area.COLS), bool)
 
 
 def before_and_after(features, shots, season):
@@ -163,7 +200,13 @@ def everything(now, site='./'):
     per_lake = lambda features: np.bincount([f['properties']['lake'] for f in features], weights=[f['properties']['ha'] for f in features], minlength=count + 1) if features else np.zeros(count + 1)
     lost_ha, new_ha = per_lake(losses), per_lake(alarms)
     hard = {p: cells.hectares(levels[p] == HARD, count) for p in wets}
-    built_ha = cells.hectares(rules.built_on(before_last, last, built_last), count)
+    built_now = rules.built_on(before_last, last, built_last)
+    built_ha = cells.hectares(built_now, count)
+    seasons = {int(p[:4]): levels[p] for p in wets}
+    if now_part is not None:
+        seasons[int(today[:4])] = now_part
+    raised = cells_of(alarms)
+    save_turned(turned(seasons, built_now | cells_of(losses) | raised, raised))
     homes = state.read('homes.json')
     months, series, water_now = water_facts(count)
     out = []

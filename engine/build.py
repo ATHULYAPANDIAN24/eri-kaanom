@@ -6,6 +6,8 @@
     python -m engine.build water 2017        water in every lake, every clear pass of a year
     python -m engine.build photo 2017-02-10  map tiles of one clear day
     python -m engine.build publish           write the website's data files
+    python -m engine.build city streets      the 3D city: every building with its first year, and every street
+    python -m engine.build sea basins        the sea's edge, and how each lake empties
 """
 import collections
 import datetime as dt
@@ -14,7 +16,7 @@ import sys
 import numpy as np
 import shapely
 
-from . import area, buildings, detector, history, lakes, photos, pictures, publish, rules, search, sentinel, state, water
+from . import area, basins, buildings, city, detector, history, lakes, photos, pictures, publish, rules, search, sentinel, state, water
 
 
 def places():
@@ -92,4 +94,5 @@ if __name__ == '__main__':
         elif step == 'publish':
             publish.everything(dt.datetime.now(dt.timezone.utc))
         else:
-            {'places': places, 'homes': homes, 'land': land}[step]()
+            {'places': places, 'homes': homes, 'land': land, 'basins': basins.save,
+             'city': city.save_buildings, 'streets': city.save_streets, 'sea': city.save_sea}[step]()

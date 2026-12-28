@@ -54,7 +54,7 @@ def copy(tmp_path, monkeypatch):
     """A private copy of state/ and web/ (photos as empty folders), so the real files are never touched."""
     real = state.ROOT
     shutil.copytree(real / 'state', tmp_path / 'state')
-    shutil.copytree(real / 'web' / 'data', tmp_path / 'web' / 'data')
+    shutil.copytree(real / 'web' / 'data', tmp_path / 'web' / 'data', ignore=shutil.ignore_patterns('city', 'streets'))
     shutil.copytree(real / 'web' / 'photos' / 'spots', tmp_path / 'web' / 'photos' / 'spots')
     for day in (real / 'web' / 'photos').glob('20*'):
         (tmp_path / 'web' / 'photos' / day.name).mkdir()
