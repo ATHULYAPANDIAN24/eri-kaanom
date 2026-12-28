@@ -35,7 +35,7 @@ const Search = (() => {
   /* entries: {name, ta, kind, near, size?} -> an index to pass to find(). size: hectares, for lakes. */
   const index = entries => entries.map(e => {
     const name = keys(e.name), more = name.filter(w => !FILLER.has(w)).length;
-    return { e, more, name, ta: e.ta && e.ta !== e.name ? keys(e.ta) : [], near: keys(e.near), extra: (WEIGHT[e.kind] || 0) + Math.min(1.5, Math.log10(1 + (e.size || 0)) / 2) };
+    return { e, more, name, raw: [words(e.name), words(e.ta)], ta: e.ta && e.ta !== e.name ? keys(e.ta) : [], near: keys(e.near), extra: (WEIGHT[e.kind] || 0) + Math.min(1.5, Math.log10(1 + (e.size || 0)) / 2) };
   });
 
   function match(q, list, last, loose) {
@@ -55,7 +55,8 @@ const Search = (() => {
 
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 110.6, (a.lon - b.lon) * 107.8);
 
-  function rank(idx, q, loose) {
+  /* `said`: the words as typed. A name spelled exactly like that wins over one that only sounds like it. */
+  function rank(idx, q, loose, said) {
     const long = q.filter(w => !FILLER.has(w)).length, out = [];
     for (const it of idx) {
       let total = 0;
@@ -65,7 +66,7 @@ const Search = (() => {
         if (!s && !(long && FILLER.has(q[i]))) { total = 0; break; }
         total += s;
       }
-      if (total) out.push([total / q.length + it.extra - .4 * Math.max(0, it.more - long), it.e]);
+      if (total) out.push([total / q.length + it.extra - .4 * Math.max(0, it.more - long) + (said ? Math.max(...it.raw.map(l => said.every(w => l.includes(w)) ? said.length === l.length ? 1.3 : .8 : 0)) : 0), it.e]);
     }
     return out.sort((a, b) => b[0] - a[0]);
   }
@@ -83,7 +84,7 @@ const Search = (() => {
     const also = ALSO.find(([typed]) => typed.test(text.trim())), q = keys(also ? text.trim().replace(also[0], also[1]) : text);
     if (!q.length) return [];
     const have = new Set(), out = [];
-    for (const step of [() => rank(idx, q, false), () => closeTo(idx, q), () => rank(idx, q, true)]) {
+    for (const step of [() => rank(idx, q, false, words(text)), () => closeTo(idx, q), () => rank(idx, q, true)]) {
       if (out.length >= 5) break;
       for (const [, e] of step()) if (!have.has(e)) { have.add(e); out.push(e); if (out.length >= limit) break; }
     }

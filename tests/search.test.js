@@ -8,7 +8,7 @@ const names = (text, n = 3) => Search.find(index, text).slice(0, n).map(e => e.l
 
 for (const [typed, wanted] of [
   ['pallikaranai marsh', 'Pallikaranai Marsh'], ['pallikarnai', 'Pallikaranai Marsh'], ['chembarambakam eri', 'Chembarambakkam Lake'], ['korattoor', 'Korattur Lake'],
-  ['velacheri', 'Velachery Lake'], ['வேளச்சேரி', 'Velachery'], ['புழல்', 'Puzhal Lake'], ['T nagar', 'Thiyagaraya Nagar'], ['anna nagr', 'Anna Nagar'], ['solinganalur', 'Sholinganallur'],
+  ['velacheri', 'Velachery Lake'], ['Velachery', 'Velachery'], ['வேளச்சேரி', 'Velachery'], ['புழல்', 'Puzhal Lake'], ['T nagar', 'Thiyagaraya Nagar'], ['anna nagr', 'Anna Nagar'], ['solinganalur', 'Sholinganallur'],
   ['madipakam', 'Madipakkam Lake'], ['sathyabama', 'Sathyabama university'], ['omr', 'Rajiv Gandhi Salai']])
   test(`"${typed}" finds ${wanted}`, () => assert.ok(names(typed).includes(wanted), names(typed).join(', ')));
 
@@ -17,6 +17,11 @@ test('street + area gives the street inside that area', () => {
   assert.equal(first.kind, 'street');
   assert.match(first.name, /Gandhi/);
   assert.ok(Math.hypot(first.lat - area.lat, first.lon - area.lon) * 110 < 4);
+});
+
+test('a name typed exactly comes first', () => {
+  assert.deepEqual(names('Velachery', 1), ['Velachery']);
+  assert.deepEqual(names('Kannagi Nagar', 1), ['Kannagi Nagar']);
 });
 
 test('nonsense finds nothing, empty finds nothing', () => {

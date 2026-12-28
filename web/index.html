@@ -1,56 +1,88 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="story">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Eri Kaanom</title>
-<meta name="description" content="Search your street in Chennai. See if it was a lake, watch the lakes shrink year by year, and know what to ask before you rent or buy.">
-<meta name="theme-color" content="#ffd21f">
+<meta name="description" content="Search your street in Chennai. See if it was a lake, watch the lakes shrink year by year in 3D, and know what to ask before you rent or buy.">
+<meta name="theme-color" content="#0a1a20">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Was your street a lake?">
+<meta property="og:description" content="Type any street in Chennai. See the water that was there, and what stands on it now.">
+<meta property="og:url" content="https://athulyapandian24.github.io/eri-kaanom/">
+<meta property="og:image" content="https://athulyapandian24.github.io/eri-kaanom/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="preload" href="fonts/anek-latin-wide.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="stills/start-tall.webp" as="image" media="(max-aspect-ratio:1/1)">
+<link rel="preload" href="stills/start-wide.webp" as="image" media="(min-aspect-ratio:1001/1000)">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="top">
-<header>
-  <a id="home" href="#home"><b lang="ta">ஏரி காணோம்!</b><span>Eri Kaanom</span></a>
+<div id="sky" aria-hidden="true"></div>
+<div id="shade" aria-hidden="true"></div>
+
+<header id="top">
+  <a id="sign" class="sign" href="#home">Eri Kaanom</a>
+  <button id="back" type="button"></button>
+  <div id="bar"></div>
+  <button id="again" type="button"></button>
   <button id="lang" type="button"></button>
 </header>
-<div id="bar">
-  <form id="find" role="search" autocomplete="off">
-    <input id="q" type="search" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" maxlength="200">
-    <button id="near" type="button"></button>
-    <ul id="hits" role="listbox" hidden></ul>
-  </form>
-</div>
-</div>
-<main>
-  <section id="view">
-    <div id="map" role="application"></div>
-    <div id="tools">
-      <button id="old" type="button" aria-pressed="false"></button>
-      <button id="streets" type="button" aria-pressed="false"></button>
+
+<main id="story">
+  <section class="scene" id="hero">
+    <div class="pane">
+      <h1 id="ask">Was your street a <span class="wet">lake?</span></h1>
+      <p class="lead" data-t="heroSay">Type any street in Chennai. See the water that was there, and what stands on it now.</p>
+      <div id="slot">
+        <form id="find" role="search" autocomplete="off">
+          <input id="q" type="search" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Street, area or lake" placeholder="Street, area or lake" maxlength="200">
+          <button id="near" type="button"></button>
+          <button id="go" type="submit"></button>
+          <ul id="hits" role="listbox" hidden></ul>
+        </form>
+      </div>
+      <p id="tries"></p>
+      <p id="wait" role="status"></p>
+      <figure id="tick" aria-hidden="true"></figure>
     </div>
-    <p id="when"></p>
-    <p id="wait" role="status"></p>
-    <div id="years"><button id="play" type="button"></button><div id="strip"></div></div>
   </section>
-  <section id="card" aria-live="polite"></section>
-  <section id="more">
-    <div id="before" class="band"></div>
-    <div id="auto" class="band"></div>
-    <div id="sure" class="band"></div>
-    <footer id="foot" class="band"></footer>
-  </section>
+  <section class="scene" id="all"><div class="pane"></div></section>
+  <section class="scene" id="breathe"><div class="pane"></div></section>
+  <section class="scene" id="gone"><div class="pane"></div></section>
+  <section class="scene" id="marsh"><div class="pane"></div></section>
+  <section class="scene" id="grounds"><div class="pane"></div></section>
+  <section class="scene" id="robot"><div class="pane"></div></section>
+  <section class="scene" id="proof"><div class="pane"></div></section>
+  <section id="before"></section>
+  <section class="scene" id="end"><div class="pane"></div></section>
+  <footer id="foot"></footer>
 </main>
+
+<section id="answer"><article id="card" aria-live="polite"></article></section>
+
+<div id="tools">
+  <button id="in" type="button"></button>
+  <button id="out" type="button"></button>
+  <button id="old" type="button" aria-pressed="false"></button>
+  <button id="me" type="button"></button>
+</div>
+<div id="player">
+  <button id="play" type="button"></button>
+  <div id="track"><canvas id="wave" aria-hidden="true"></canvas><input id="year" type="range" min="2017.12" max="2027.25" step="0.01"></div>
+  <output id="when" for="year"></output>
+</div>
+<p id="credit"><b id="note" role="status"></b> Copernicus Sentinel-2 · Overture · © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
 <dialog id="sheet"></dialog>
-<script src="vendor/leaflet.js"></script>
+
 <script src="words.js"></script>
 <script src="search.js"></script>
 <script src="check.js"></script>
-<script src="map.js"></script>
-<script src="poster.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

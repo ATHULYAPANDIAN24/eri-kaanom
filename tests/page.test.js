@@ -1,176 +1,352 @@
-/* The whole page in a real browser, on a phone and on a laptop. Needs: npm i --no-save playwright */
-const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
-const WEB = path.join(__dirname, '../web'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-let server, browser, root;
+/* The whole page in a real browser. Needs: npm i --no-save playwright
+   Most tests switch WebGL off: the page is the same, only the living map is replaced by photos, and they finish quickly.
+   The last ones run the 3D map itself, drawn by the processor. */
+const { test, before, after, describe } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), serve = require('./serve.js');
+const WEB = path.join(__dirname, '../web'), read = f => JSON.parse(fs.readFileSync(path.join(WEB, 'data', f)));
+const SIZES = { small: [360, 640], phone: [390, 844], tablet: [700, 900], laptop: [1366, 768], big: [1920, 1080] };
+const TAMIL = /[\u0b80-\u0bff]/;
+let server, root, plain, living;
 
 before(async () => {
-  server = http.createServer((q, r) => {
-    const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-    if (!f.startsWith(WEB) || !fs.existsSync(f)) return r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f));
-  }).listen(0);
+  server = await serve(0, WEB);
   root = `http://127.0.0.1:${server.address().port}/`;
-  browser = await chromium.launch();
+  [plain, living] = await Promise.all([chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] }), chromium.launch({ args: ['--enable-unsafe-swiftshader'] })]);
 });
-after(async () => { await browser.close(); server.close(); });
+after(async () => { await Promise.all([plain.close(), living.close()]); server.close(); });
 
-async function open(hash = '', { lang = 'en', phone = true, ...more } = {}) {
-  const context = await browser.newContext({ viewport: phone ? { width: 360, height: 740 } : { width: 1366, height: 768 }, isMobile: phone, hasTouch: phone, ...more });
-  await context.addInitScript(l => { if (!localStorage.lang) localStorage.lang = l; }, lang);
+async function open(hash = '', { lang, size = 'phone', map = false, route, query = '', ...more } = {}) {
+  const [width, height] = SIZES[size], phone = width < 900;
+  const context = await (map ? living : plain).newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, ...more });
+  if (lang) await context.addInitScript(l => { localStorage.lang ??= l; }, lang);
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', e => page.problems.push(e.message));
   page.on('response', r => { if (r.status() >= 400) page.problems.push(`${r.status()} ${r.url()}`); });
-  await page.goto(root + hash);
-  await page.waitForFunction(() => document.querySelector('#card h1') && document.querySelector('#wait').textContent === '');
+  if (route) await route(page);
+  await page.goto(root + query + hash);
+  await page.waitForFunction(() => /\b(alive|flat)\b/.test(document.documentElement.className), null, { timeout: 60000 });
+  if (hash) await page.waitForSelector('#card h1');
   return page;
 }
 const text = (page, what) => page.locator(what).first().innerText();
-const search = async (page, words) => { await page.fill('#q', words); await page.waitForSelector('#hits li'); await page.press('#q', 'Enter'); };
+const search = async (page, words) => { await page.fill('#q', words); await page.waitForSelector('#hits li[role=option]'); await page.press('#q', 'Enter'); };
 const fine = async page => { assert.deepEqual(page.problems, []); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, 'scrolls sideways'); await page.context().close(); };
+const go = (page, id, at) => page.evaluate(([i, q]) => { const s = document.getElementById(i); scrollTo(0, s.offsetTop + Math.max(0, s.offsetHeight - innerHeight) * q); }, [id, at]);
 
-test('search a lake, fly there, read its card', async () => {
-  const p = await open();
-  await search(p, 'korattoor lake');
-  await p.waitForFunction(() => /^#lake-\d+$/.test(location.hash));
-  await p.waitForSelector('.board');
-  assert.match(await text(p, '.board'), /Korattur Lake/);
-  assert.match(await text(p, '.facts'), /hectares/);
-  await p.waitForSelector('.chart');
-  await fine(p);
-});
-
-test('search a street and get a yes-or-no answer about that spot', async () => {
-  const p = await open();
-  await search(p, 'gandhi street perungudi');
-  await p.waitForFunction(() => /^#at-\d+-\d+$/.test(location.hash) && /Gandhi/.test(document.querySelector('#card h1').innerText));
-  assert.match(await text(p, '.say'), /^(Yes|Careful|No lake)/);
-  await fine(p);
-});
-
-test('a marsh that became factories: inside, and what satellites say', async () => {
-  const p = await open('#at-1286580-8021210');
-  assert.match(await text(p, '.say'), /Yes\. This spot is inside the marsh near Karanai/);
-  await fine(p);
-});
-
-test('nothing sticks out of a card, in both languages', async () => {
-  await Promise.all(['en', 'ta'].flatMap(lang => [true, false].flatMap(phone => ['#home', '#lake-3', '#spot-10001', '#new'].map(async hash => {
-    const p = await open(hash, { lang, phone });
-    if (hash.startsWith('#lake')) await p.waitForSelector('.chart');
-    const out = await p.evaluate(() => {
-      const card = document.querySelector('#card'), edge = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight) + 1, line = document.createRange();
-      return [...card.querySelectorAll('h1,h2,p,small,dt,dd,b,em,span')].filter(e => { line.selectNodeContents(e); return line.getBoundingClientRect().right > edge; }).map(e => e.textContent);
-    });
-    assert.deepEqual(out, [], `${hash} ${lang} ${phone ? 'phone' : 'laptop'}`);
+describe('without WebGL', { concurrency: 4 }, () => {
+  test('English first; Tamil only after pressing its button, and it is remembered', async () => {
+    const p = await open();
+    assert.equal(await p.getAttribute('html', 'lang'), 'en');
+    assert.equal(await text(p, 'h1'), 'Was your street a lake?');
+    const tamil = await p.evaluate(() => { const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (/[\u0b80-\u0bff]/.test(walk.currentNode.data) && !e.closest('#lang,.script,script')) out.push(walk.currentNode.data); } return out; });
+    assert.deepEqual(tamil, []);
+    await p.click('#lang');
+    assert.equal(await p.getAttribute('html', 'lang'), 'ta');
+    assert.match(await text(p, 'h1'), TAMIL);
+    await p.reload();
+    await p.waitForFunction(() => document.documentElement.lang === 'ta' && /[\u0b80-\u0bff]/.test(document.querySelector('h1').innerText));
+    await p.click('#lang');
+    assert.equal(await text(p, 'h1'), 'Was your street a lake?');
     await fine(p);
-  }))));
+  });
+
+  test('a phone set to Tamil still gets English first', async () => {
+    const p = await open('', { locale: 'ta-IN' });
+    assert.equal(await text(p, 'h1'), 'Was your street a lake?');
+    await fine(p);
+  });
+
+  test('search a lake and read its card', async () => {
+    const p = await open();
+    await search(p, 'korattoor lake');
+    await p.waitForFunction(() => /^#lake-\d+$/.test(location.hash) && document.querySelector('#card .chart'));
+    assert.match(await text(p, '#card h1'), /Korattur Lake/);
+    assert.match(await text(p, '.facts'), /hectares/);
+    assert.match(await text(p, '.vessel'), /\d+%/);
+    await fine(p);
+  });
+
+  test('search a street and get an answer about that spot', async () => {
+    const p = await open();
+    await search(p, 'gandhi street perungudi');
+    await p.waitForFunction(() => /^#at-\d+-\d+$/.test(location.hash) && /Gandhi/.test(document.querySelector('#card h1')?.innerText));
+    assert.match(await text(p, '.say'), /^(Yes|Careful|No lake)/);
+    await fine(p);
+  });
+
+  test('the example buttons lead to an answer', async () => {
+    const p = await open();
+    const names = await p.locator('#tries button').allInnerTexts();
+    assert.equal(names.length, 4);
+    for (const name of names) {
+      await p.click(`#tries button:text-is("${name}")`);
+      await p.waitForFunction(() => /^#(at|lake)-/.test(location.hash) && document.querySelector('#card .say'));
+      await p.click('#back');
+      await p.waitForFunction(() => document.documentElement.classList.contains('story'));
+    }
+    await fine(p);
+  });
+
+  test('Kannagi Nagar: the lakes around it, still there and missing', async () => {
+    const p = await open();
+    await search(p, 'kannagi nagar');
+    await p.waitForSelector('.around li');
+    const near = await text(p, '.around');
+    assert.match(near, /Kannagi Nagar Kulam/);
+    assert.match(near, /missing/i);
+    await p.click('.around a >> nth=0');
+    await p.waitForFunction(() => /^#lake-/.test(location.hash));
+    await fine(p);
+  });
+
+  test('a marsh that became sheds: inside, with a photo of the place', async () => {
+    const p = await open('#at-1286580-8021210');
+    assert.match(await text(p, '.say'), /Yes\.\s+This spot is inside the marsh near Karanai/);
+    assert.equal(await p.locator('#sky #plain').count(), 1);
+    await fine(p);
+  });
+
+  for (const lang of ['en', 'ta']) test(`nothing sticks out and no text is tiny (${lang})`, async () => {
+    await Promise.all(Object.keys(SIZES).map(async size => {
+      const p = await open('', { lang, size });
+      const check = where => p.evaluate(async at => {                                 // #tries is a row you push sideways, so its buttons may lie outside
+        await Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().endTime < 5000).map(a => a.finished.catch(() => {})));      // cards slide in first
+        const out = [], line = document.createRange(), wide = innerWidth + 1;
+        if (document.documentElement.scrollWidth > innerWidth) out.push(`${at}: page ${document.documentElement.scrollWidth} wide`);
+        for (const e of document.querySelectorAll('h1,h2,h3,p,small,dt,dd,b,em,span,button,a,li,td,label,text')) {
+          if (!e.firstChild || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.getClientRects().length) continue;
+          line.selectNodeContents(e);
+          const r = line.getBoundingClientRect(), px = parseFloat(getComputedStyle(e).fontSize);
+          if ((r.right > wide || r.left < -1) && !e.closest('#tries')) out.push(`${at}: "${e.textContent.slice(0, 40)}" from ${Math.round(r.left)} to ${Math.round(r.right)}`);
+          if (px < 12.9) out.push(`${at}: "${e.textContent.slice(0, 40)}" is ${px}px`);
+        }
+        return out;
+      }, where);
+      const wrong = await check('story');
+      for (const hash of ['#lake-3', '#lake-318', '#spot-10001', '#at-1286580-8021210', '#new', '#map']) {
+        await p.evaluate(h => { document.querySelector('#card').replaceChildren(); location.hash = h; }, hash);
+        await p.waitForSelector('#card h1');
+        wrong.push(...await check(hash));
+      }
+      assert.deepEqual(wrong, [], `${lang} ${size}`);
+      await fine(p);
+    }));
+  });
+
+  test('buttons are big enough for a thumb', async () => {
+    const p = await open('#lake-123');
+    const small = () => p.evaluate(() => [...document.querySelectorAll('button,.btn,input[type=search]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => [e.textContent || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.height < 40 || r.width < 40).map(([n, r]) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`));
+    assert.deepEqual(await small(), []);
+    await p.click('#back');
+    await p.waitForFunction(() => document.documentElement.classList.contains('story'));
+    assert.deepEqual(await small(), []);
+    await fine(p);
+  });
+
+  test('every chapter shows its words and its own picture', async () => {
+    const p = await open(), seen = new Set(), totals = read('status.json').totals, proof = read('proof.json').total;
+    const says = { all: `${totals.places}`, gone: `${totals.status.missing}`, marsh: 'Karanai', grounds: `${totals.lost_ha}`, robot: 'satellite', proof: `${proof.came_true}`, end: 'street' };
+    for (const id of ['all', 'breathe', 'gone', 'marsh', 'grounds', 'robot', 'proof', 'end']) {
+      await go(p, id, .5);
+      await p.waitForSelector(`#${id} .pane.on`);
+      if (says[id]) await p.waitForFunction(([i, w]) => document.querySelector(`#${i} .pane`).textContent.includes(w), [id, says[id]]);
+      seen.add(await p.evaluate(() => document.querySelector('#sky').style.backgroundImage));
+    }
+    assert.equal(seen.size, 8);
+    assert.ok([...seen].every(s => s.includes('-tall.webp')));
+    await fine(p);
+  });
+
+  test('the five checks: ticks stay after closing the page', async () => {
+    const p = await open();
+    assert.equal(await p.locator('#before input[type=checkbox]').count(), 5);
+    await p.locator('#before input[type=checkbox]').nth(1).check();
+    await p.reload();
+    await p.waitForSelector('#before input[type=checkbox]');
+    assert.equal(await p.locator('#before input[type=checkbox]').nth(1).isChecked(), true);
+    assert.match(await p.locator('#before').innerText(), /survey number/);
+    await fine(p);
+  });
+
+  test('Tamil: every card, no English sentence left', async () => {
+    const p = await open('', { lang: 'ta' });
+    for (const hash of ['#new', '#lake-3', '#spot-10001', '#at-1300000-8020000', '#map']) {
+      await p.evaluate(h => { document.querySelector('#card').replaceChildren(); location.hash = h; }, hash);
+      await p.waitForSelector('#card h1');
+      const left = (await text(p, '#card')).split('\n').filter(l => /\b(the|this|since|water|spot)\b/i.test(l));
+      assert.deepEqual(left, [], hash);
+    }
+    await fine(p);
+  });
+
+  test('missing poster opens as a picture', async () => {
+    const p = await open('#lake-123');
+    await p.click('text=Missing poster');
+    await p.waitForSelector('#sheet img');
+    assert.deepEqual(await p.$eval('#sheet img', async i => { await i.decode(); return [i.naturalWidth, i.naturalHeight]; }), [1080, 1350]);
+    await p.click('#sheet button:last-of-type');
+    assert.equal(await p.locator('#sheet[open]').count(), 0);
+    await fine(p);
+  });
+
+  test('share copies the link where the phone has no share menu', async () => {
+    const p = await open('#lake-123', { size: 'laptop', permissions: ['clipboard-read', 'clipboard-write'] });
+    await p.evaluate(() => { delete Navigator.prototype.share; });
+    await p.click('text=Share');
+    await p.waitForFunction(() => /copied/i.test(document.querySelector('#card').innerText));
+    assert.match(await p.evaluate(() => navigator.clipboard.readText()), /#lake-123$/);
+    await fine(p);
+  });
+
+  test('outside the map, nonsense and a refused location get a plain sentence', async () => {
+    const p = await open();
+    await p.fill('#q', '28.6139, 77.2090');
+    await p.press('#q', 'Enter');
+    await p.waitForSelector('#hits .none');
+    assert.match(await text(p, '#hits'), /outside our map/);
+    await p.fill('#q', 'qqxxqqvv');
+    await p.waitForFunction(() => /Nothing found/.test(document.querySelector('#hits').innerText));
+    await p.click('#near');
+    await p.waitForFunction(() => /did not share/.test(document.querySelector('#hits').innerText));
+    await fine(p);
+  });
+
+  test('near me asks the phone and checks that spot', async () => {
+    const p = await open('', { geolocation: { latitude: 13.165, longitude: 80.18 }, permissions: ['geolocation'] });
+    await p.click('#near');
+    await p.waitForFunction(() => /Where you are/.test(document.querySelector('#card').innerText));
+    assert.match(await text(p, '.say'), /inside Puzhal Lake/);
+    await fine(p);
+  });
+
+  test('following a lake sends its number, and only shows where an API is set', async () => {
+    const p = await open('#lake-2');
+    assert.equal(await p.locator('.follow').count(), 0);
+    await fine(p);
+    const sent = [], q = await open('#lake-2', { route: async page => {
+      await page.route('**/config.json', r => r.fulfill({ json: { api: 'https://api.example' } }));
+      await page.route('https://api.example/follow', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { say: 'Check your inbox and press confirm.' }, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); });
+    } });
+    await q.fill('.follow input', 'someone@example.com');
+    await q.click('.follow button');
+    await q.waitForFunction(() => /press confirm/.test(document.querySelector('.follow').innerText));
+    assert.deepEqual(sent, [{ email: 'someone@example.com', lake: 2 }]);
+    await fine(q);
+  });
+
+  test('works with the keyboard alone', async () => {
+    const p = await open('', { size: 'laptop' });
+    await p.focus('#q');
+    await p.keyboard.type('porur');
+    await p.waitForSelector('#hits li');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await p.getAttribute('#q', 'aria-activedescendant'), 'hit-0');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#card h1');
+    assert.match(await text(p, '#card h1'), /Porur/);
+    await fine(p);
+  });
+
+  test('if the data does not load, the page says so and the advice still works', async () => {
+    const context = await plain.newContext(), p = await context.newPage();
+    await p.route('**/lakes.json', r => r.abort());
+    await p.goto(root);
+    await p.waitForFunction(() => /did not load/.test(document.querySelector('#wait').textContent));
+    assert.match(await p.locator('#before').innerText(), /survey number/);
+    await context.close();
+  });
+
+  test('names from the open map are shown as text, never run as code', async () => {
+    const p = await open('#lake-2', { route: page => page.route('**/lakes.json', async r => { const l = read('lakes.json'); l[1].en = '<img src=x onerror=window.bad=1>'; await r.fulfill({ json: l }); }) });
+    assert.match(await text(p, '#card h1'), /<img/);
+    assert.equal(await p.evaluate(() => window.bad), undefined);
+    await fine(p);
+  });
 });
 
-test('years play from the start and stop at now', async () => {
-  const p = await open();
-  await p.click('#strip button');
-  await p.waitForFunction(() => /2017/.test(document.querySelector('#when').textContent));
-  await p.click('#play');
-  await p.waitForFunction(() => /2019/.test(document.querySelector('#when').textContent), null, { timeout: 15000 });
-  await p.click('#play');
-  assert.equal(await text(p, '#play'), 'Play');
-  await fine(p);
-});
+/* ---- the living map ---- */
+const state = page => page.evaluate(async () => { const { world } = await import(new URL('world.js', document.baseURI)), { Sky } = await import(new URL('stage.js', document.baseURI)); return { year: world.year, red: world.red, beams: world.beams, photo: Sky.day, calm: world.calm, ripples: world.ripples.length, ...Sky.here() }; });
+const settle = (page, want) => page.waitForFunction(async src => {
+  const { world } = await import(new URL('world.js', document.baseURI)), { Sky } = await import(new URL('stage.js', document.baseURI)), v = { year: world.year, photo: Sky.day, busy: world.busy, beams: world.beams, ...Sky.here() };
+  return new Function('v', `return ${src}`)(v);
+}, want, { timeout: 60000, polling: 300 });
 
-test('old photos carry no red tint, today does', async () => {
-  const p = await open('#lake-478');
-  await p.evaluate(() => { const fill = CanvasRenderingContext2D.prototype.fill; window.red = 0; CanvasRenderingContext2D.prototype.fill = function (...a) { if (this.fillStyle === '#ff4438' && this.globalAlpha > 0 && this.canvas.closest('#map')) window.red++; return fill.apply(this, a); }; });
-  const year = async words => { await p.click(`#strip button:text-is("${words}")`); await p.waitForTimeout(1200); await p.evaluate(() => { window.red = 0; }); await p.click('.leaflet-control-zoom-out'); await p.waitForTimeout(700); return p.evaluate(() => window.red); };
-  assert.equal(await year('2018'), 0);
-  assert.ok(await year('Now') > 0);
-  await fine(p);
-});
+describe('with the 3D map', { concurrency: 2 }, () => {
+  test('scrolling moves the years: the marsh in 2017 and today', async () => {
+    const p = await open('', { map: true });
+    await go(p, 'gone', .8);
+    await settle(p, 'v.beams > .8');
+    await go(p, 'marsh', .02);
+    await settle(p, 'v.year < 2017.4 && v.zoom > 13.5 && v.photo === "2017-02-10"');
+    assert.equal(await text(p, '#marsh .year'), '2017');
+    const early = parseFloat(await text(p, '#marsh .count div:nth-child(2) b'));
+    await go(p, 'marsh', .95);
+    await settle(p, 'v.year > 2026');
+    assert.equal(await text(p, '#marsh .year'), '2026');
+    assert.ok(parseFloat(await text(p, '#marsh .count div:nth-child(2) b')) > early + 20);
+    await fine(p);
+  });
 
-test('Tamil: every card, no English sentence left', async () => {
-  const p = await open('', { lang: 'ta' });
-  for (const hash of ['#new', '#lake-3', '#spot-10001', '#at-1300000-8020000', '#home']) {
-    await p.evaluate(h => { location.hash = h; }, hash);
+  test('a search flies there, the years play, and the way back leads to the story', async () => {
+    const p = await open('', { map: true, size: 'laptop' });
+    await search(p, 'porur lake');
+    await settle(p, 'Math.abs(v.lat - 13.03) < .03 && Math.abs(v.lon - 80.15) < .03 && v.zoom > 12.5');
+    await p.click('#play');
+    await settle(p, 'v.year < 2020');
+    await settle(p, 'v.year > 2021');
+    await p.click('#play');
+    const { year } = await state(p);
     await p.waitForTimeout(600);
-    const left = (await text(p, '#card')).split('\n').filter(l => /\b(the|this|since|water|spot)\b/i.test(l));
-    assert.deepEqual(left, [], hash);
-  }
-  await fine(p);
-});
+    assert.equal((await state(p)).year, year);
+    await p.fill('#year', '2019.5');
+    assert.match(await text(p, '#when'), /2019/);
+    await p.click('#old');
+    assert.equal(await p.getAttribute('#old', 'aria-pressed'), 'true');
+    await p.click('#back');
+    await settle(p, 'v.zoom < 12.2 && !v.busy');
+    assert.equal(await p.evaluate(() => document.documentElement.className.includes('story') && !document.querySelector('#card').children.length), true);
+    await fine(p);
+  });
 
-test('missing poster opens as a picture', async () => {
-  const p = await open('#lake-123');
-  await p.click('text=Missing poster');
-  await p.waitForSelector('#sheet img');
-  assert.deepEqual(await p.$eval('#sheet img', async i => { await i.decode(); return [i.naturalWidth, i.naturalHeight]; }), [1080, 1350]);
-  await fine(p);
-});
+  test('a finger on the search list opens that place, not a lake behind the list', async () => {
+    const p = await open('', { map: true });
+    await p.fill('#q', 'kannagi nagar');
+    await p.waitForSelector('#hits li[role=option]');
+    const wanted = (await text(p, '#hits li')).split('\n')[0];
+    await p.tap('#hits li');
+    assert.equal((await state(p)).ripples, 0, 'the tap also reached the map');
+    await p.waitForTimeout(900);
+    assert.match(await p.evaluate(() => location.hash), /^#at-/);
+    assert.equal((await text(p, '#card h1')).split('\n')[0], wanted);
+    await fine(p);
+  });
 
-test('outside the map, nonsense and a refused location get a plain sentence', async () => {
-  const p = await open();
-  await p.fill('#q', '28.6139, 77.2090');
-  await p.press('#q', 'Enter');
-  await p.waitForSelector('#hits .none');
-  assert.match(await text(p, '#hits'), /outside our map/);
-  await p.fill('#q', 'qqxxqqvv');
-  await p.waitForFunction(() => /Nothing found/.test(document.querySelector('#hits').innerText));
-  await p.click('#near');
-  await p.waitForFunction(() => /did not share/.test(document.querySelector('#hits').innerText));
-  await fine(p);
-});
+  test('a tap on the map: a lake from high up, that very spot close to the ground', async () => {
+    const p = await open('#map', { map: true, size: 'laptop' });
+    await settle(p, 'v.zoom > 10.5 && !v.busy');
+    await p.evaluate(async () => { const { Sky } = await import(new URL('stage.js', document.baseURI)); Sky.halt(); Sky.put({ lon: 80.151, lat: 13.034, zoom: 13, pitch: 0, bearing: 0 }); });
+    await p.waitForTimeout(400);
+    await p.mouse.click(683, 384);
+    await p.waitForFunction(() => /^#lake-/.test(location.hash) && /Porur/.test(document.querySelector('#card h1')?.innerText));
+    await p.evaluate(async () => { const { Sky } = await import(new URL('stage.js', document.baseURI)); Sky.halt(); Sky.put({ lon: 80.2, lat: 13, zoom: 16.5, pitch: 0, bearing: 0 }); });
+    await p.waitForTimeout(400);
+    await p.mouse.click(683, 384);
+    await p.waitForFunction(() => /^#at-/.test(location.hash));
+    const [, a, b] = /#at-(\d+)-(\d+)/.exec(await p.evaluate(() => location.hash));
+    assert.ok(Math.abs(a / 1e5 - 13) < .002 && Math.abs(b / 1e5 - 80.2) < .002);
+    await fine(p);
+  });
 
-test('near me asks the phone and checks that spot', async () => {
-  const p = await open('', { geolocation: { latitude: 13.165, longitude: 80.18 }, permissions: ['geolocation'] });
-  await p.click('#near');
-  await p.waitForFunction(() => /Where you are/.test(document.querySelector('#card').innerText));
-  assert.match(await text(p, '.say'), /inside Puzhal Lake/);
-  await fine(p);
-});
-
-test('following a lake sends its number, and only shows where an API is set', async () => {
-  const p = await open('#lake-2');
-  assert.equal(await p.locator('.follow').count(), 0);
-  await p.context().close();
-  const context = await browser.newContext(), q = await context.newPage(), sent = [];
-  await q.route('**/config.json', r => r.fulfill({ json: { api: 'https://api.example' } }));
-  await q.route('https://api.example/follow', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { say: 'Check your inbox and press confirm.' }, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); });
-  await q.goto(`${root}#lake-2`);
-  await q.fill('.follow input', 'someone@example.com');
-  await q.click('.follow button');
-  await q.waitForFunction(() => /press confirm/.test(document.querySelector('.follow').innerText));
-  assert.deepEqual(sent, [{ email: 'someone@example.com', lake: 2 }]);
-  await context.close();
-});
-
-test('works with the keyboard alone', async () => {
-  const p = await open('', { phone: false });
-  await p.focus('#q');
-  await p.keyboard.type('porur');
-  await p.waitForSelector('#hits li');
-  await p.keyboard.press('ArrowDown');
-  assert.equal(await p.getAttribute('#q', 'aria-activedescendant'), 'hit-0');
-  await p.keyboard.press('Enter');
-  await p.waitForSelector('.board');
-  assert.match(await text(p, '.board'), /Porur/);
-  await fine(p);
-});
-
-test('if the data does not load, the page says so', async () => {
-  const context = await browser.newContext(), p = await context.newPage();
-  await p.route('**/lakes.json', r => r.abort());
-  await p.goto(root);
-  await p.waitForFunction(() => /did not load/.test(document.querySelector('#wait').textContent));
-  assert.match(await text(p, '#before'), /survey number/);                    // the advice still works
-  await context.close();
-});
-
-test('names from the open map are shown as text, never run as code', async () => {
-  const context = await browser.newContext(), p = await context.newPage();
-  await p.route('**/lakes.json', async r => { const l = JSON.parse(fs.readFileSync(path.join(WEB, 'data/lakes.json'))); l[1].en = '<img src=x onerror=window.bad=1>'; await r.fulfill({ json: l }); });
-  await p.goto(`${root}#lake-2`);
-  await p.waitForSelector('.board');
-  assert.match(await text(p, '.board'), /<img/);
-  assert.equal(await p.evaluate(() => window.bad), undefined);
-  await context.close();
+  test('for people who switch motion off nothing moves by itself', async () => {
+    const p = await open('', { map: true, reducedMotion: 'reduce' });
+    const a = await state(p);
+    await p.waitForTimeout(1200);
+    const b = await state(p);
+    assert.ok(a.calm && a.year === b.year && a.zoom === b.zoom && a.bearing === b.bearing);
+    assert.equal(await p.evaluate(() => document.getAnimations().filter(x => x.playState === 'running').length), 0);
+    await search(p, 'porur lake');
+    await settle(p, 'Math.abs(v.lat - 13.03) < .03 && v.zoom > 12.5');
+    await fine(p);
+  });
 });
