@@ -41,8 +41,18 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Looked at the lakes on $(TZ=Asia/Kolkata date '+%d %b %Y')"
           git push
-      - uses: actions/configure-pages@v5      # needs Settings > Pages > Source: GitHub Actions, once
+      - name: Is the website switched on yet?
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent 2>/dev/null; then echo "on=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::The website is off. Switch it on once: Settings > Pages > Source: GitHub Actions"; fi
+      - uses: actions/configure-pages@v5
+        if: steps.site.outputs.on == 'yes'
       - uses: actions/upload-pages-artifact@v4
+        if: steps.site.outputs.on == 'yes'
         with: {path: web}
       - id: online
         uses: actions/deploy-pages@v4
+        if: steps.site.outputs.on == 'yes'
