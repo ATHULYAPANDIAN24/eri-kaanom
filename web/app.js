@@ -146,6 +146,7 @@ const label = e => e.lake ? nameOf(e.lake) : (tongue.code === 'ta' && e.ta) || e
 function list(items, words) {
   const t = tongue.t, box = $('hits');
   hits = items; at = -1;
+  box.classList.toggle('fresh', box.hidden);                                                // the rows rise when the list opens, not with every letter
   box.replaceChildren(...(items.length ? items.map((e, i) => {
     const top = label(e), by = e.lake ? e.lake.near : e.near;
     return h('li', { id: `hit-${i}`, role: 'option', 'aria-selected': 'false', style: `--i:${i}`, onpointerdown: x => x.preventDefault(), onclick: () => pick(e) }, top,
@@ -170,7 +171,7 @@ function pick(e) {
 }
 async function look() {
   const words = $('q').value.trim();
-  if (!words || Search.point(words)) return list([]);
+  if (words.length < 2 || Search.point(words)) return list([]);
   try { const found = Search.find(await index(), words); if ($('q').value.trim() === words) list(found, tongue.t.nothing); } catch { tell(tongue.t.loadFail); }
 }
 $('q').addEventListener('focus', () => {

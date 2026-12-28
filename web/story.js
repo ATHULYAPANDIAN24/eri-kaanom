@@ -131,7 +131,7 @@ const DRAW = {
   gone(t) { const s = D.status.totals.status; return [counting(t.gone[0], s.missing), text(fill(t.gone[1], { m: s.shrinking + s.partly }))]; },
   marsh(t) {
     const l = D.byId.get(MARSH), year = h('b', { className: 'year' }), area = h('b'), when = [h('div', { className: 'count' }, h('div', null, year), h('div', null, area, h('span', null, t.marshHard)))];
-    this.tick = (p, y) => { const a = String(Math.min(2026, Math.floor(y))), b = ha(Math.round(10 * inside(y)) / 10); if (year.textContent !== a) year.textContent = a; if (area.textContent !== b) area.textContent = b; };
+    this.tick = (p, y) => { const a = String(Math.min(2026, Math.floor(y))), b = inside(y).toFixed(1); if (year.textContent !== a) year.textContent = a; if (area.textContent !== b) area.textContent = b; };
     return [h('h2', null, t.marsh[0]), text(fill(t.marsh[1], { near: tongue.code === 'ta' ? l.near_ta : l.near })), ...when, text(fill(t.marshHomes, { a: l.homes[1], b: l.homes.at(-1) }), 'small')];
   },
   grounds(t) {

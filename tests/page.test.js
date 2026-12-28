@@ -322,7 +322,8 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     const wanted = (await text(p, '#hits li')).split('\n')[0];
     await p.tap('#hits li');
     assert.equal((await state(p)).ripples, 0, 'the tap also reached the map');
-    await p.waitForTimeout(900);
+    await p.waitForSelector('#card h1');                                                    // a busy machine needs a moment
+    await p.waitForTimeout(900);                                                            // time enough for a lake behind the list to take over
     assert.match(await p.evaluate(() => location.hash), /^#at-/);
     assert.equal((await text(p, '#card h1')).split('\n')[0], wanted);
     await fine(p);

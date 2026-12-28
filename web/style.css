@@ -66,7 +66,8 @@ button:active,.btn:active{transform:scale(.97)}
 #find :focus-visible{outline-color:var(--ink);outline-offset:-5px}#find #go:focus-visible{outline-color:#fff}
 #q:focus-visible{outline:0}
 #hits{position:absolute;inset-inline:0;top:calc(100% + 6px);background:var(--text);color:var(--ink);max-height:min(48svh,430px);overflow:auto;z-index:5;box-shadow:0 18px 50px #000a;overscroll-behavior:contain}
-#hits li{padding:11px 18px 9px;cursor:pointer;border-bottom:1px solid #d9d2c2;line-height:1.25;font-weight:620;animation:rise .35s var(--glide) both;animation-delay:calc(var(--i,0)*28ms)}
+#hits li{padding:11px 18px 9px;cursor:pointer;border-bottom:1px solid #d9d2c2;line-height:1.25;font-weight:620}
+#hits.fresh li{animation:rise .35s var(--glide) both;animation-delay:calc(var(--i,0)*28ms)}
 #hits li:last-child{border:0}
 #hits small{display:block;color:#5a564b;font-size:15px;font-weight:450}
 #hits li[aria-selected=true],#hits li:hover{background:var(--board)}

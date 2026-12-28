@@ -30,7 +30,7 @@ const Search = (() => {
   }
 
   const WEIGHT = { area: 5.6, lake: 5, college: 2, station: 2, airport: 2, hospital: 1, mall: 1, street: .5 };
-  const FILLER = new Set(keys('lake pond marsh tank kulam kuttai tangal the of'));     // words that should not decide a match
+  const FILLER = new Set(keys('lake pond marsh tank kulam kuttai tangal the of near'));     // words that should not decide a match
 
   /* entries: {name, ta, kind, near, size?} -> an index to pass to find(). size: hectares, for lakes. */
   const index = entries => entries.map(e => {
@@ -44,7 +44,7 @@ const Search = (() => {
       const w = list[i];
       let s = 0;
       if (w === q) s = 10;
-      else if (w.startsWith(q) && (last || q.length > 3)) s = 6 + 3 * q.length / w.length;
+      else if (w.startsWith(q) && (last || q.length > 3)) s = FILLER.has(w) ? 3 : 6 + 3 * q.length / w.length;       // "ma" is the start of Madipakkam, not of "marsh"
       else if (q.length > 3 && w.includes(q)) s = 4;
       else if (loose && q.length > 3) { const most = q.length > 7 ? 2 : 1, d = apart(q, last ? w.slice(0, q.length + 1) : w, most); if (d <= most) s = 7 - 1.5 * d; }
       if (s && i === 0) s += 1.5;
@@ -55,7 +55,8 @@ const Search = (() => {
 
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 110.6, (a.lon - b.lon) * 107.8);
 
-  /* `said`: the words as typed. A name spelled exactly like that wins over one that only sounds like it. */
+  /* `said`: the words as typed. A name spelled like that, or starting like that, wins over one that only sounds like it. */
+  const spelled = (said, l) => said.every(w => l.includes(w)) ? said.length === l.length ? 3 : .8 : said.every((w, i) => l.includes(w) || (i === said.length - 1 && l.some(x => x.startsWith(w)))) ? .9 : 0;
   function rank(idx, q, loose, said) {
     const long = q.filter(w => !FILLER.has(w)).length, out = [];
     for (const it of idx) {
@@ -66,7 +67,7 @@ const Search = (() => {
         if (!s && !(long && FILLER.has(q[i]))) { total = 0; break; }
         total += s;
       }
-      if (total) out.push([total / q.length + it.extra - .4 * Math.max(0, it.more - long) + (said ? Math.max(...it.raw.map(l => said.every(w => l.includes(w)) ? said.length === l.length ? 1.3 : .8 : 0)) : 0), it.e]);
+      if (total) out.push([total / q.length + it.extra - .4 * Math.max(0, it.more - long) + (said ? Math.max(...it.raw.map(l => spelled(said, l))) : 0), it.e]);
     }
     return out.sort((a, b) => b[0] - a[0]);
   }
@@ -81,7 +82,7 @@ const Search = (() => {
   }
 
   function find(idx, text, limit = 8) {
-    const also = ALSO.find(([typed]) => typed.test(text.trim())), q = keys(also ? text.trim().replace(also[0], also[1]) : text);
+    const also = ALSO.find(([typed]) => typed.test(text.trim())), q = keys(also ? text.trim().replace(also[0], also[1]) : text.replace(/([a-z]{2})[cz]$/i, '$1'));      // "velac": wait for the h before deciding how the c sounds
     if (!q.length) return [];
     const have = new Set(), out = [];
     for (const step of [() => rank(idx, q, false, words(text)), () => closeTo(idx, q), () => rank(idx, q, true)]) {

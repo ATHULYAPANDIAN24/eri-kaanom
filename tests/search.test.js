@@ -22,6 +22,19 @@ test('street + area gives the street inside that area', () => {
 test('a name typed exactly comes first', () => {
   assert.deepEqual(names('Velachery', 1), ['Velachery']);
   assert.deepEqual(names('Kannagi Nagar', 1), ['Kannagi Nagar']);
+  assert.deepEqual(names('anna salai', 1), ['Anna Salai']);
+});
+
+test('half a word finds names that start with it, before names that only sound like it', () => {
+  for (const [typed, starts] of [['ve', /^ve/i], ['mad', /^mad/i], ['tam', /^th?am/i], ['ad', /^ad/i], ['kann', /^kann/i]]) for (const n of names(typed, 5)) assert.match(n, starts, `${typed}: ${names(typed, 5).join(', ')}`);
+  assert.ok(names('ma', 8).every(Boolean), 'marshes without a name stay out of the way');
+  assert.ok(names('velac', 5).includes('Velachery'), names('velac', 5).join(', '));
+});
+
+test('a lake without a name is found by its label', () => {
+  const [marsh] = Search.find(index, 'marsh near karanai'), pond = Search.find(index, 'pond near kannagi nagar').slice(0, 4);
+  assert.deepEqual([marsh.lake.kind, marsh.lake.near], ['marsh', 'Karanai']);
+  assert.ok(pond.some(e => e.lake && e.lake.kind === 'pond' && e.lake.near === 'Kannagi Nagar'));
 });
 
 test('nonsense finds nothing, empty finds nothing', () => {
