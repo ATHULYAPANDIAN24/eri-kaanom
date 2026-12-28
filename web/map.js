@@ -9,10 +9,13 @@ const Sky = (() => {
   let map, lakes, spots, names, pin, days = [], shown, wanted, playing = false, chosen, say = {}, labelled = [];
   const photo = new Map(), drawn = new Map();
 
+  /* Today's colours belong to today's photo. On an old photo only the outlines stay, so its water can be seen. */
+  const oldPhoto = () => shown !== undefined && shown !== days[days.length - 1];
+  const patch = kind => ({ stroke: kind === 'new', color: '#fff', weight: 2, fillColor: '#ff4438', fillOpacity: oldPhoto() ? 0 : kind === 'new' ? .75 : .55 });
   function look(lake) {
     const mine = lake.id === chosen;
     return { color: mine ? '#fff' : INK[lake.status], weight: mine ? 4 : lake.status === 'small' ? 1 : 2, opacity: lake.status === 'small' && !mine ? .6 : 1,
-      fillColor: INK[lake.status], fillOpacity: lake.status === 'missing' ? .3 : .04 };
+      fillColor: INK[lake.status], fillOpacity: oldPhoto() ? 0 : lake.status === 'missing' ? .3 : .04 };
   }
 
   function start(o) {
@@ -39,7 +42,7 @@ const Sky = (() => {
     lakes = L.geoJSON(outlines, { renderer: pen, style: f => look(byId.get(f.id)),
       onEachFeature: (f, shape) => { drawn.set(f.id, shape); shape.lake = byId.get(f.id); shape.on('click', tap(() => say.onLake(f.id))); } }).addTo(map);
     spots = L.geoJSON(found, { renderer: pen, onEachFeature: (f, shape) => shape.on('click', tap(() => say.onPatch(f.properties.no))),
-      style: f => f.properties.kind === 'new' ? { color: '#fff', weight: 2, fillColor: '#ff4438', fillOpacity: .75 } : { stroke: false, fillColor: '#ff4438', fillOpacity: .55 } }).addTo(map);
+      style: f => patch(f.properties.kind) }).addTo(map);
   }
 
   function choose(id) {
@@ -66,7 +69,9 @@ const Sky = (() => {
         if (wanted === day) {
           next.setOpacity(1);
           for (const [d, old] of photo) if (d !== day && map.hasLayer(old)) map.removeLayer(old);
+          const before = oldPhoto();
           shown = day;
+          if (lakes && before !== oldPhoto()) { lakes.eachLayer(l => l.setStyle(look(l.lake))); spots.eachLayer(l => l.setStyle(patch(l.feature.properties.kind))); }
         }
         done();
       };

@@ -79,6 +79,15 @@ test('years play from the start and stop at now', async () => {
   await fine(p);
 });
 
+test('old photos carry no red tint, today does', async () => {
+  const p = await open('#lake-478');
+  await p.evaluate(() => { const fill = CanvasRenderingContext2D.prototype.fill; window.red = 0; CanvasRenderingContext2D.prototype.fill = function (...a) { if (this.fillStyle === '#ff4438' && this.globalAlpha > 0 && this.canvas.closest('#map')) window.red++; return fill.apply(this, a); }; });
+  const year = async words => { await p.click(`#strip button:text-is("${words}")`); await p.waitForTimeout(1200); await p.evaluate(() => { window.red = 0; }); await p.click('.leaflet-control-zoom-out'); await p.waitForTimeout(700); return p.evaluate(() => window.red); };
+  assert.equal(await year('2018'), 0);
+  assert.ok(await year('Now') > 0);
+  await fine(p);
+});
+
 test('Tamil: every card, no English sentence left', async () => {
   const p = await open('', { lang: 'ta' });
   for (const hash of ['#new', '#lake-3', '#spot-10001', '#at-1300000-8020000', '#home']) {
