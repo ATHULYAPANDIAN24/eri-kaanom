@@ -18,12 +18,16 @@ from botocore.exceptions import ClientError
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 FOLDERS = {'site/': 'web/', 'state/': 'state/'}               # in the bucket -> on disk
+NEVER_CHANGE = ('site/data/city/', 'site/data/streets/')      # 675 map squares the daily job neither reads nor writes
 FOREVER, SHORT = 'public,max-age=31536000,immutable', 'public,max-age=300'
 mimetypes.add_type('image/webp', '.webp')
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 
 
 def local_name(key):
+    """Where a file of the bucket goes on disk, or None if the daily job has no use for it."""
+    if key.startswith(NEVER_CHANGE):
+        return None
     return next((disk + key[len(cloud):] for cloud, disk in FOLDERS.items() if key.startswith(cloud)), None)
 
 

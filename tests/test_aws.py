@@ -6,6 +6,7 @@ import pytest
 from botocore.exceptions import ClientError
 
 from aws import api, daily
+from engine import ask  # noqa: F401  loaded now, so that it reads the real data and not the empty folder a test gives the daily job
 
 PREFIX = 'arn:aws:sns:ap-south-1:1:eri-lake-'
 
@@ -125,13 +126,15 @@ def site():
     lakes = [{'id': 1, 'en': 'Test Lake', 'kind': 'lake', 'near': 'Here'}, {'id': 2, 'en': '', 'kind': 'marsh', 'near': 'There'}]
     spots = {'features': [{'properties': {'kind': k, 'no': n, 'lake': lake, 'ha': 1.2, 'since': '2026-12-27'}} for k, n, lake in (('new', 7, 1), ('new', 8, 2), ('lost', 10001, 1))]}
     return {'site/index.html': b'<p>', 'site/data/lakes.json': json.dumps(lakes).encode(), 'site/data/spots.json': json.dumps(spots).encode(),
-            'site/data/status.json': b'{}', 'site/photos/2026-11-20/12/1/1.webp': b'old', 'state/log.json': b'[]'}
+            'site/data/status.json': b'{}', 'site/photos/2026-11-20/12/1/1.webp': b'old', 'state/log.json': b'[]',
+            'site/data/city/11842-7596.bin': b'houses', 'site/data/streets/11842-7596.pbf': b'streets'}
 
 
 def test_daily_uploads_only_changes_in_a_safe_order(tmp_path):
     s3, sns, table = S3(site()), Sns([PREFIX + '1']), Table()
 
     def run(now):
+        assert not (tmp_path / 'web/data/city').exists() and not (tmp_path / 'web/data/streets').exists()      # not needed, so not fetched
         (tmp_path / 'web/data/status.json').write_text('{"new": 1}')
         (tmp_path / 'web/data/water.json').write_text('{}')
         (tmp_path / 'web/photos/2026-11-20/12/1/1.webp').unlink()
@@ -141,6 +144,7 @@ def test_daily_uploads_only_changes_in_a_safe_order(tmp_path):
         return {'new': ['2026-12-27']}
     result = daily.handler({}, None, s3, sns, table, run)
     assert s3.order == ['site/photos/2026-12-27/12/1/1.webp', 'site/data/water.json', 'site/data/status.json']
+    assert s3.files['site/data/city/11842-7596.bin'] == b'houses' and s3.files['site/data/streets/11842-7596.pbf'] == b'streets'
     assert 'site/photos/2026-11-20/12/1/1.webp' not in s3.files and s3.extra[s3.order[0]]['ContentType'] == 'image/webp'
     assert result == {'new_passes': 1, 'files_changed': 3, 'followers_told': 1}
     assert sns.sent[0][1] == 'Test Lake: something changed' and '#spot-7' in sns.sent[0][2]
