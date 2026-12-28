@@ -12,7 +12,8 @@ const picture = src => {
 };
 const pixel = (lon, lat, z) => { const [x, y] = merc(lon, lat), side = 2 ** z * SIZE; return [x * side, y * side]; };
 
-/* Draws the box (west, south, east, north) from one day's photo, with some land around it. */
+/* Draws the box (west, south, east, north) from one day's photo, with some land around it. canvas.spot(0…1 across, 0…1 down)
+   then gives the place on the ground: latitude, longitude. */
 export async function cut(canvas, day, [w, s, e, n], outline, ink = '#ffd21f') {
   let z = DEEPEST, a, b, half;
   const tall = canvas.height / canvas.width;
@@ -25,6 +26,7 @@ export async function cut(canvas, day, [w, s, e, n], outline, ink = '#ffd21f') {
   const left = keep((a[0] + b[0]) / 2 - half, l, r - 2 * half), top = keep((a[1] + b[1]) / 2 - half * tall, t, d - 2 * half * tall), k = canvas.width / (2 * half), g = canvas.getContext('2d'), jobs = [];
   for (let x = Math.floor(left / SIZE); x <= (left + 2 * half) / SIZE; x++) for (let y = Math.floor(top / SIZE); y <= (top + 2 * half * tall) / SIZE; y++)
     jobs.push(picture(`photos/${day}/${z}/${x}/${y}.webp`).then(i => i && [i, x, y]));
+  canvas.spot = (u, v) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * (top + 2 * half * tall * v) / (2 ** z * SIZE)))) * 180 / Math.PI, (left + 2 * half * u) / (2 ** z * SIZE) * 360 - 180];
   const got = (await Promise.all(jobs)).filter(Boolean);
   g.fillStyle = '#101614';
   g.fillRect(0, 0, canvas.width, canvas.height);

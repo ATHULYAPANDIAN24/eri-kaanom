@@ -116,6 +116,11 @@ describe('without WebGL', { concurrency: 4 }, () => {
     const p = await open('#at-1286580-8021210');
     assert.match(await text(p, '.say'), /Yes\.\s+This spot is inside the marsh near Karanai/);
     assert.equal(await p.locator('#sky #plain').count(), 1);
+    const box = await p.locator('#plain').boundingBox(), spot = async () => (await p.evaluate(() => location.hash)).match(/\d+/g).map(Number), before = await spot();
+    await p.mouse.click(box.x + box.width * .75, box.y + box.height * .5);                   // the photo can be tapped like the map: a quarter of its width further east
+    await p.waitForFunction(old => location.hash !== old, `#at-${before.join('-')}`);
+    const after = await spot();
+    assert.ok(Math.abs(after[0] - before[0]) < 30 && after[1] - before[1] > 150 && after[1] - before[1] < 900, `${before} ${after}`);
     await fine(p);
   });
 
@@ -435,6 +440,9 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     await go(p, 'hero', 0);
     await search(p, 'kannagi nagar');
     await p.waitForFunction(() => /^#at-/.test(location.hash) && /Kannagi/.test(document.querySelector('#card h1')?.innerText) && document.querySelector('#plain'));
+    const old = await p.evaluate(() => location.hash);
+    await p.touchscreen.tap(300, 200);                                                       // the photo that took the map's place can be tapped too
+    await p.waitForFunction(h => /^#at-/.test(location.hash) && location.hash !== h && document.querySelector('#card h1'), old);
     await fine(p);
   });
 

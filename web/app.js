@@ -103,6 +103,7 @@ function plain(box, outline) {
   if (!page.classList.contains('flat')) return;
   if (!box) { $('sky').replaceChildren(); return Story.picture('all'); }
   const side = wide(), k = Math.min(2, devicePixelRatio || 1), c = h('canvas', { id: 'plain', width: Math.round((innerWidth - (side ? column() : 0)) * k), height: Math.round(innerHeight * (side ? 1 : .54) * k) });
+  c.addEventListener('click', e => { const r = c.getBoundingClientRect(); tapped(...c.spot((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); });
   $('sky').replaceChildren(c);
   cut(c, D.status.photos.at(-1), box, outline);
 }
@@ -124,7 +125,7 @@ const lakeAt = (lat, lon, reach) => Check.nearestLake(lat, lon, D.lakes, id => D
 function tapped(lat, lon) {
   if (!D || !exploring()) return;
   Sky.splash(lat, lon);
-  const lake = !Sky.near() && lakeAt(lat, lon, 30);
+  const lake = !Sky.flat && !Sky.near() && lakeAt(lat, lon, 30);
   if (lake) open(`#lake-${lake.id}`); else place(lat, lon);
 }
 /* The same in the story, where the page lies over the map: touch a lake to see it, touch water to move it. */
