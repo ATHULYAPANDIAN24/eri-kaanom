@@ -75,7 +75,7 @@ export const Voice = {
     if (!window.speechSynthesis) return null;
     const { listen, quiet } = tongue.t, b = button(listen, () => {
       if (speechSynthesis.speaking) { speechSynthesis.cancel(); b.lastChild.data = listen; return; }
-      const u = new SpeechSynthesisUtterance(words.join('. '));
+      const u = new SpeechSynthesisUtterance(words.map(w => w.replace(/[.\s]+$/, '')).join('. '));
       u.lang = tongue.code === 'ta' ? 'ta-IN' : 'en-IN'; u.rate = .95;
       u.onend = u.onerror = () => { b.lastChild.data = listen; };
       b.lastChild.data = quiet;

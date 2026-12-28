@@ -31,6 +31,7 @@ async function open(hash = '', { lang, size = 'phone', map = false, route, query
   return page;
 }
 const text = (page, what) => page.locator(what).first().innerText();
+const reads = (page, what, words) => page.waitForFunction(([w, t]) => document.querySelector(w)?.innerText === t, [what, words]);      // words fade in, so wait until they can be read
 const search = async (page, words) => { await page.fill('#q', words); await page.waitForSelector('#hits li[role=option]'); await page.press('#q', 'Enter'); };
 const fine = async page => { assert.deepEqual(page.problems, []); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, 'scrolls sideways'); await page.context().close(); };
 const go = (page, id, at) => page.evaluate(([i, q]) => { const s = document.getElementById(i); scrollTo(0, s.offsetTop + Math.max(0, s.offsetHeight - innerHeight) * q); }, [id, at]);
@@ -285,11 +286,11 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     await settle(p, 'v.beams > .8');
     await go(p, 'marsh', .02);
     await settle(p, 'v.year < 2017.4 && v.zoom > 13.5 && v.photo === "2017-02-10"');
-    assert.equal(await text(p, '#marsh .year'), '2017');
+    await reads(p, '#marsh .year', '2017');
     const early = parseFloat(await text(p, '#marsh .count div:nth-child(2) b'));
     await go(p, 'marsh', .95);
     await settle(p, 'v.year > 2026');
-    assert.equal(await text(p, '#marsh .year'), '2026');
+    await reads(p, '#marsh .year', '2026');
     assert.ok(parseFloat(await text(p, '#marsh .count div:nth-child(2) b')) > early + 20);
     await fine(p);
   });
@@ -320,11 +321,17 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     await p.fill('#q', 'kannagi nagar');
     await p.waitForSelector('#hits li[role=option]');
     const wanted = (await text(p, '#hits li')).split('\n')[0];
+    await p.evaluate(async () => {                                                          // note every place where the map makes rings
+      const { Sky } = await import(new URL('stage.js', document.baseURI)), splash = Sky.splash;
+      window.rings = [];
+      Sky.splash = function (lat, lon, more) { rings.push(`#at-${Math.round(lat * 1e5)}-${Math.round(lon * 1e5)}`); return splash.call(this, lat, lon, more); };
+    });
     await p.tap('#hits li');
-    assert.equal((await state(p)).ripples, 0, 'the tap also reached the map');
-    await p.waitForSelector('#card h1');                                                    // a busy machine needs a moment
+    await p.waitForSelector('#card h1');
     await p.waitForTimeout(900);                                                            // time enough for a lake behind the list to take over
-    assert.match(await p.evaluate(() => location.hash), /^#at-/);
+    const hash = await p.evaluate(() => location.hash);
+    assert.match(hash, /^#at-/);
+    assert.deepEqual(await p.evaluate(h => rings.filter(r => r !== h), hash), [], 'the tap also reached the map');      // the ring on arrival is fine
     assert.equal((await text(p, '#card h1')).split('\n')[0], wanted);
     await fine(p);
   });
