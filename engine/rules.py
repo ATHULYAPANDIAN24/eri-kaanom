@@ -60,8 +60,8 @@ def built_on(before_last, last, land_map):
 
 
 def status(hectares, built_ha, lost_ha, new_ha):
-    """small: under half a hectare, too small to judge from space. missing: half or more is built on.
-    shrinking: part of it turned into hard ground since 2018. partly: a fifth or more is built on, mostly from
+    """small: under half a hectare, too small to judge from space. missing: half or more is hard ground.
+    shrinking: part of it turned into hard ground since 2018. partly: a fifth or more is hard ground, mostly from
     before 2018. here: no loss that we can see."""
     if hectares < .5:
         return 'small'

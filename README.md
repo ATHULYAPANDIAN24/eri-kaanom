@@ -24,13 +24,13 @@ Eri Kaanom starts from the street name.
 | | |
 |---|---|
 | Lakes, ponds and marshes watched | 931 |
-| Missing (half or more is built on) | 44 |
+| Missing (half or more is hard ground) | 44 |
 | Shrinking since 2018 | 36 |
 | Lake and marsh turned into hard ground since 2018 | 77.5 hectares, in 91 places |
 | New spots this season | 40 |
 | Buildings inside lake and marsh outlines | 2,496 in 2016, 4,029 in 2023 |
 
-As of 26 December 2026. The site has today's numbers.
+As of 26 December 2026. The site has today's numbers. "Hard ground" means buildings, roads, concrete or filled soil. It does not always mean houses.
 
 ## It runs by itself
 
