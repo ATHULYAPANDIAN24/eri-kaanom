@@ -161,7 +161,7 @@ Our DEXATHON 2026 project NEERKATTI watched one marsh, Pallikaranai. This is a n
 | Covers | One wetland | The whole city: 931 lakes, ponds and marshes |
 | Starts from | A list of 36 changed patches | Your street, typed in English or Tamil |
 | Answers | Did this patch of marsh change? | Was my street a lake, and what do I ask before I pay? |
-| Water | One photo after the 2021 floods | How full every lake was, month by month since 2017 |
+| Water | One photo after the 2021 floods | How full 477 lakes were, month by month since 2017 |
 | Detector | Google's ready-made land labels, run once | Our own small model, run on every new satellite pass |
 | New photos | When somebody runs the scripts | A robot looks every evening |
 | Tested on | Its 10 biggest patches, checked by eye | 37 alarms replayed over three past years |

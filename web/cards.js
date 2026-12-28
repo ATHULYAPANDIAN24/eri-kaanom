@@ -1,5 +1,5 @@
 /* The answer: one card for a lake, a patch of lost ground, any spot you tap, the new spots, and the map itself. */
-import { $, h, svg, icon, tongue, fill, ha, date, month, upper, metres, nameOf, inText, builtShare, memory, once } from './ui.js';
+import { $, h, svg, icon, tongue, fill, ha, date, month, upper, metres, nameOf, inText, builtShare, memory, once, wide as beside, column } from './ui.js';
 import { world, merc, run, ease } from './world.js';
 import { cut, lines } from './photos.js';
 import { showPoster } from './poster.js';
@@ -104,7 +104,7 @@ function follow(l) {
 function chart(l) {
   const { months, lakes } = D.water, values = lakes[l.id], t = tongue.t, have = (values || []).map((v, i) => [i, v]).filter(p => p[1] != null);
   if (have.length < 12 || Math.max(...have.map(p => p[1])) < 10) return null;
-  const wide = Math.round(Math.min(560, innerWidth >= 900 ? 434 : innerWidth - 40)), high = 150, right = wide - 44, low = high - 24, x = i => 3 + (right - 10) * i / (months.length - 1), y = v => 10 + (low - 10) * (1 - v / 100);
+  const wide = Math.round(Math.min(560, beside() ? column() - 42 : innerWidth - 40)), high = 150, right = wide - 44, low = high - 24, x = i => 3 + (right - 10) * i / (months.length - 1), y = v => 10 + (low - 10) * (1 - v / 100);
   let path = '', before = -9;
   for (const [i, v] of have) { path += `${i - before > 4 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; before = i; }
   const [end, share] = have.at(-1), mark = svg('line', { class: 'mark', y1: 10, y2: low, visibility: 'hidden' }), dot = svg('circle', { class: 'dot', cx: x(end), cy: y(share), r: 5.5 });

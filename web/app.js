@@ -1,6 +1,6 @@
 /* Puts the page together: loads the data, answers what you type or tap, and moves between the story and the map.
    Addresses: #map, #new, #lake-12, #spot-7, #at-1293450-8021230. Anything else is the story. */
-import { $, h, icon, tongue, fill, ha, date, month, nameOf, memory, load, once, wide } from './ui.js';
+import { $, h, icon, tongue, fill, ha, date, month, nameOf, memory, load, once, wide, column } from './ui.js';
 import { world, covers, clamp, mix, ease, run, FIRST, NOW } from './world.js';
 import { Sky, bring, aim, glide } from './stage.js';
 import { Story, shareAt } from './story.js';
@@ -43,7 +43,7 @@ function leave() {
 }
 
 /* Where the map may use the screen: beside the column on a laptop, above the sheet on a phone. */
-const room = () => wide() ? { left: 476 + 30, right: 60, top: 60, bottom: 110 } : { top: 110, bottom: innerHeight * .5, left: 24, right: 24 };
+const room = () => wide() ? { left: column() + 30, right: 60, top: Math.min(60, innerHeight * .08), bottom: Math.min(110, innerHeight * .2) } : { top: 110, bottom: innerHeight * .5, left: 24, right: 24 };
 
 async function route(move = true) {
   const mine = ++turn, [, kind, a, b] = /^#(map|lake|spot|at|new)(?:-(\d+))?(?:-(\d+))?$/.exec(location.hash) || [];
@@ -92,7 +92,7 @@ addEventListener('hashchange', () => { if (skip === location.hash) skip = null; 
 function plain(box, outline) {
   if (!page.classList.contains('flat')) return;
   if (!box) { $('sky').replaceChildren(); return Story.picture('all'); }
-  const side = wide(), k = Math.min(2, devicePixelRatio || 1), c = h('canvas', { id: 'plain', width: Math.round((innerWidth - (side ? 476 : 0)) * k), height: Math.round(innerHeight * (side ? 1 : .54) * k) });
+  const side = wide(), k = Math.min(2, devicePixelRatio || 1), c = h('canvas', { id: 'plain', width: Math.round((innerWidth - (side ? column() : 0)) * k), height: Math.round(innerHeight * (side ? 1 : .54) * k) });
   $('sky').replaceChildren(c);
   cut(c, D.status.photos.at(-1), box, outline);
 }

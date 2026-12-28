@@ -4,7 +4,7 @@
 const { test, before, after, describe } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright'), serve = require('./serve.js');
 const WEB = path.join(__dirname, '../web'), read = f => JSON.parse(fs.readFileSync(path.join(WEB, 'data', f)));
-const SIZES = { small: [360, 640], phone: [390, 844], tablet: [700, 900], laptop: [1366, 768], big: [1920, 1080] };
+const SIZES = { small: [360, 640], phone: [390, 844], sideways: [844, 390], tablet: [700, 900], short: [1366, 610], laptop: [1366, 768], big: [1920, 1080] };      // short: a laptop with browser bars
 const TAMIL = /[\u0b80-\u0bff]/;
 let server, root, plain, living;
 
@@ -125,6 +125,11 @@ describe('without WebGL', { concurrency: 4 }, () => {
         return out;
       }, where);
       const wrong = await check('story');
+      wrong.push(...await p.evaluate(() => [...document.querySelectorAll('.pane')].flatMap(pane => {             // every chapter fits its screen, under the name board
+        const box = pane.getBoundingClientRect(), id = pane.parentElement.id, kids = [...pane.children].filter(e => e.getClientRects().length), sign = document.getElementById('sign').getBoundingClientRect().bottom;
+        const top = kids[0].offsetTop, end = Math.max(...kids.map(e => e.offsetTop + e.offsetHeight)), flat = kids.filter(e => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY !== 'visible');
+        return [top < sign - 4 && `${id}: starts at ${top}, the name board ends at ${sign}`, end > box.height + 1 && `${id}: ends at ${end} of ${box.height}`, ...flat.map(e => `${id}: ${e.id || e.tagName} is squashed`)].filter(Boolean);
+      })));
       for (const hash of ['#lake-3', '#lake-318', '#spot-10001', '#at-1286580-8021210', '#new', '#map']) {
         await p.evaluate(h => { document.querySelector('#card').replaceChildren(); location.hash = h; }, hash);
         await p.waitForSelector('#card h1');
