@@ -293,6 +293,16 @@ function still(now) {                                                           
   if (D) step(dt);
 }
 
+/* No WebGL here, or the map crawls even at its lightest: photos take its place, and everything else goes on. */
+function photosOnly() {
+  page.classList.remove('alive'); page.classList.add('flat');
+  $('wait').textContent = tongue.t.flat;
+  play(false); world.rest = false; world.film = null; world.year = NOW;
+  Story.still();
+  if (exploring()) route(false);
+  requestAnimationFrame(still);
+}
+
 async function begin() {
   speak();
   $('wait').textContent = tongue.t.loading;
@@ -312,19 +322,18 @@ async function begin() {
   try {
     const [[roads, sea, basins, city, sheet]] = await Promise.all([more, map]);
     alive = await Sky.start('sky', { lakes: D.lakes, outlines: D.outlines, areas: D.areas, water: D.water, days: D.status.photos, roads, sea, basins, sheet, turned: D.turned, city, square: n => load(`city/${n}.bin`, 'arrayBuffer'),
-      at: new Map(D.lakes.map((l, i) => [l.id, i])), shape: D.outline }, { onDay: credit, onTap: tapped, onMove() {} });
+      at: new Map(D.lakes.map((l, i) => [l.id, i])), shape: D.outline }, { onDay: credit, onTap: tapped, onMove() {}, onCrawl() { Sky.quit(); photosOnly(); } });
   } catch (e) { console.warn(e); }
-  page.classList.add(alive ? 'alive' : 'flat');
-  $('wait').textContent = alive ? '' : tongue.t.flat;
-  if (!alive) { Story.picture('hero'); if (exploring()) route(false); }
   if (alive) {
+    page.classList.add('alive');
+    $('wait').textContent = '';
     Sky.water.setBeams(D.lakes.filter(l => l.status === 'missing').map((l, i) => ({ lon: l.lon, lat: l.lat, high: .55 + .45 * (i * 37 % 10) / 10, wait: (i * 17 % 44) / 44 })));
     Sky.jobs.push(step);
     Sky.mode(exploring() ? 'explore' : 'story');
     Sky.speak(tongue.code);
     if (exploring()) route(); else Story.open();
     wave();
-  } else { world.year = NOW; requestAnimationFrame(still); }
+  } else photosOnly();
   setTimeout(() => index().catch(() => {}), 1500);
 }
 begin();

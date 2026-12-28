@@ -194,6 +194,8 @@ export const Story = {
     document.documentElement.classList.toggle('solid', yellow.top < 40 && yellow.bottom > 30);
   },
   near() { Sky.warm(D.byId.get(MARSH).box); },
+  /* The map is gone: put up the still picture of the chapter you are in. */
+  still() { if (!scenes.length) return; const { i, k } = where(scrollY); this.picture(scenes[k > .5 ? i + 1 : i].id); now = -1; this.turn(); },
   /* Without WebGL every chapter has one still picture (tools/stills.js takes them). */
   picture(name) { if (document.documentElement.classList.contains('flat')) $('sky').style.backgroundImage = `url(stills/${name}-${innerWidth > innerHeight ? 'wide' : 'tall'}.webp)`; },
 

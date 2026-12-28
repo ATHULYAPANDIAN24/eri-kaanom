@@ -65,7 +65,7 @@ flowchart LR
 
 The city is one of our own file formats: 19 MB for all buildings, cut into 307 squares that load as you fly over them. A worker turns each square into walls and roofs, and our WebGL layers draw them on a [MapLibre](https://maplibre.org) map. A first visit loads about 3.4 MB.
 
-A slow phone gets fewer pixels and calmer water. A phone without WebGL gets photos. If you switched motion off, nothing moves by itself.
+A slow phone gets fewer pixels and calmer water. If even that crawls, or the phone has no WebGL, the page changes to photos by itself and search goes on working. If you switched motion off, nothing moves by itself.
 
 ## How sure are we?
 

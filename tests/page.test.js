@@ -1,7 +1,7 @@
 /* The whole page in a real browser. Needs: npm i --no-save playwright
    Most tests switch WebGL off: the page is the same, only the living map is replaced by photos, and they finish quickly.
    The last ones run the 3D map itself, drawn by the processor. */
-const { test, before, after, describe } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
+const { test, before, after, describe } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright'), serve = require('./serve.js');
 const WEB = path.join(__dirname, '../web'), read = f => JSON.parse(fs.readFileSync(path.join(WEB, 'data', f)));
 const SIZES = { small: [360, 640], phone: [390, 844], tablet: [700, 900], laptop: [1366, 768], big: [1920, 1080] };
@@ -20,11 +20,12 @@ async function open(hash = '', { lang, size = 'phone', map = false, route, query
   const context = await (map ? living : plain).newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, ...more });
   if (lang) await context.addInitScript(l => { localStorage.lang ??= l; }, lang);
   const page = await context.newPage();
+  if (map) page.setDefaultTimeout(60000);
   page.problems = [];
   page.on('pageerror', e => page.problems.push(e.message));
   page.on('response', r => { if (r.status() >= 400) page.problems.push(`${r.status()} ${r.url()}`); });
   if (route) await route(page);
-  await page.goto(root + query + hash);
+  await page.goto(root + (query || (map ? '?quality=low' : '')) + hash);
   await page.waitForFunction(() => /\b(alive|flat)\b/.test(document.documentElement.className), null, { timeout: 60000 });
   if (hash) await page.waitForSelector('#card h1');
   return page;
@@ -272,7 +273,7 @@ const settle = (page, want) => page.waitForFunction(async src => {
   return new Function('v', `return ${src}`)(v);
 }, want, { timeout: 60000, polling: 300 });
 
-describe('with the 3D map', { concurrency: 2 }, () => {
+describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2 }, () => {
   test('scrolling moves the years: the marsh in 2017 and today', async () => {
     const p = await open('', { map: true });
     await go(p, 'gone', .8);
@@ -319,6 +320,24 @@ describe('with the 3D map', { concurrency: 2 }, () => {
     await p.waitForTimeout(900);
     assert.match(await p.evaluate(() => location.hash), /^#at-/);
     assert.equal((await text(p, '#card h1')).split('\n')[0], wanted);
+    await fine(p);
+  });
+
+  test('a phone too weak for 3D gets photos by itself, and search goes on working', async () => {
+    const p = await open('', { map: true });
+    const pace = (took, times) => p.evaluate(async ([ms, n]) => { const { Sky } = await import(new URL('stage.js', document.baseURI)); Sky.fixed = false; while (n-- && !Sky.flat) Sky.pace(ms); return Sky.flat; }, [took, times]);
+    assert.equal(await pace(900, 3), false, 'a few hiccups are no reason');
+    assert.equal(await pace(20, 400), false);
+    assert.equal(await pace(300, 60), true);
+    assert.match(await p.getAttribute('html', 'class'), /\bflat\b/);
+    assert.equal(await p.locator('#sky canvas').count(), 0);
+    assert.match(await p.evaluate(() => document.getElementById('sky').style.backgroundImage), /stills\/hero-tall\.webp/);
+    assert.equal(await text(p, '#wait'), 'This device cannot draw the moving map. Search, answers and photos still work.');
+    await go(p, 'marsh', .5);
+    await p.waitForFunction(() => /marsh-tall/.test(document.getElementById('sky').style.backgroundImage));
+    await go(p, 'hero', 0);
+    await search(p, 'kannagi nagar');
+    await p.waitForFunction(() => /^#at-/.test(location.hash) && /Kannagi/.test(document.querySelector('#card h1')?.innerText) && document.querySelector('#plain'));
     await fine(p);
   });
 

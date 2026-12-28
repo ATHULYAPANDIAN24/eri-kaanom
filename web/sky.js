@@ -11,7 +11,7 @@ const [S, W, N, E] = [12.7802, 80.0199, 13.2599, 80.3407];                    //
 const root = new URL('.', document.baseURI).href;
 
 let map, water, city, data, days = [], times = [], months, series, pin, stop = () => {}, moving = 0, ready = false, chosen = null;
-let said = { onDay() {}, onTap() {}, onMove() {} };
+let said = { onDay() {}, onTap() {}, onMove() {}, onCrawl() {} }, costs = [], spent = 0, crawls = 0;
 const wants = new Map();                                                      // photo number -> how visible
 
 /* ---- the camera ---- */
@@ -125,6 +125,7 @@ function look(lang) {
 }
 
 function frame(now) {
+  if (Sky.flat) return;
   requestAnimationFrame(frame);
   const gap = now - frame.last, idle = !moving && !world.busy;
   if (document.hidden || world.rest || !ready || (idle && gap < world.gap)) return;
@@ -133,8 +134,8 @@ function frame(now) {
   if (!world.calm) world.clock += dt;
   for (const job of Sky.jobs) job(dt, now);
   fillStates(); showPhotos();
-  Sky.pace(gap, idle);
   map.triggerRepaint();
+  Sky.pace(idle ? gap - world.gap : gap);
 }
 frame.last = 0;
 
@@ -150,9 +151,9 @@ export const Sky = {
     world.states = new Uint8Array(4 * (d.lakes.length + 1));
     for (const l of d.lakes) world.states.set([l.water ? 2.55 * l.water.share : l.status === 'missing' ? 0 : 60, 255, { missing: 255, shrinking: 92, partly: 92 }[l.status] || 0, 0], 4 * l.id);
     maps.setWorkerUrl(new URL('./vendor/maplibre-gl-worker.js', import.meta.url).href);
-    const slow = software(), soft = slow && !/[?&]quality=high/.test(location.search), ratio = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : 1.75);
+    const slow = software(), asked = /[?&]quality=(high|low)\b/.exec(location.search)?.[1], soft = asked ? asked === 'low' : slow, ratio = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : 1.75);
     if (slow === null) return !(this.flat = true);
-    world.quality = soft ? .5 : 1; world.gap = soft ? 160 : 30; this.soft = soft; this.ratio = soft ? 1 : ratio;
+    world.quality = soft ? .5 : 1; world.gap = soft ? 160 : 30; this.fixed = !!asked; this.ratio = soft ? 1 : ratio;
     try {
       map = new maps.Map({ container: box, style: look('en'), attributionControl: false, center: [80.17, 12.99], zoom: 9.6, minZoom: 8.6, maxZoom: 17.6, maxPitch: 72, renderWorldCopies: false, pixelRatio: this.ratio,
         fadeDuration: 250, dragRotate: true, pitchWithRotate: true, clickTolerance: 6, validateStyle: false, canvasContextAttributes: { antialias: !soft && ratio < 1.6, powerPreference: 'high-performance' }, maxTileCacheSize: 40 });
@@ -170,14 +171,32 @@ export const Sky = {
     return true;
   },
 
-  /* Too slow for this phone? Draw fewer points, then calm the water. Never touches what is shown. */
-  pace(gap, idle) {
-    if (idle || this.soft || gap > 400) { this.slow = 0; return; }
-    this.slow = clamp((this.slow || 0) + (gap > 40 ? 1 : -1), 0, 40);
-    if (this.slow < 36) return;
-    this.slow = 0;
-    if (this.ratio > 1.1) map.setPixelRatio(this.ratio = Math.max(1, this.ratio * .75));
-    else if (world.quality > .6) world.quality -= .2;
+  /* Too slow for this phone? Draw fewer points, then calm the water. If even the lightest drawing crawls, say so, and
+     the page shows photos instead. `took`: milliseconds for one picture. The middle one of many counts, so a single
+     hiccup changes nothing. ?quality=high or ?quality=low in the address keeps one quality and never gives up. */
+  pace(took) {
+    if (this.fixed) return;
+    const again = () => { costs = []; spent = 0; };
+    if (took > 3000) return again();                                            // the phone slept, or the page was behind another one
+    costs.push(took); spent += took;
+    if (costs.length > 400) return again();                                     // four hundred quick ones: all is well
+    if (spent < 1500 || (costs.length < 8 && spent < 4000)) return;
+    const usual = costs.sort((a, b) => a - b)[costs.length >> 1], light = this.ratio <= 1.1 && world.quality <= .61;
+    again();
+    crawls = usual > 125 && light ? crawls + 1 : 0;
+    if (crawls > 2) return said.onCrawl();
+    if (usual <= 40 || light) return;
+    if (usual > 125) { this.ratio = 1; world.quality = .5; map.setPixelRatio(1); }
+    else if (this.ratio > 1.1) map.setPixelRatio(this.ratio = Math.max(1, this.ratio * .75));
+    else world.quality = Math.max(.5, world.quality - .2);
+  },
+
+  /* Take the map down for good: photos take its place. */
+  quit() {
+    stop(); pin?.remove(); pin = null;
+    ready = false; this.flat = true; this.jobs.length = 0;
+    try { map.remove(); } catch (e) { console.warn(e); }
+    map.getContainer?.()?.replaceChildren();
   },
 
   ready: () => ready,
@@ -229,7 +248,7 @@ export const Sky = {
       const [x0, y0] = local(l.box[0], l.box[3]), [x1, y1] = local(l.box[2], l.box[1]);
       this.light((x0 + x1) / 2, (y0 + y1) / 2, Math.max(260, Math.hypot(x1 - x0, y1 - y0) * .56), light ? 1 : 0);
     } else if (light !== null) this.light(world.focus.x, world.focus.y, world.focus.r, 0);
-    if (l) run(1700, k => map.setPaintProperty('chosen-line', 'line-gradient', k >= 1 ? ['step', ['line-progress'], '#ffd21f', 1, '#ffd21f'] : ['step', ['line-progress'], '#ffd21f', Math.max(k, .001), 'rgba(255,210,31,0)']));
+    if (l) run(1700, k => ready && map.setPaintProperty('chosen-line', 'line-gradient', k >= 1 ? ['step', ['line-progress'], '#ffd21f', 1, '#ffd21f'] : ['step', ['line-progress'], '#ffd21f', Math.max(k, .001), 'rgba(255,210,31,0)']));
   },
   light(x, y, r, on) {
     const f = world.focus, from = { ...f };
@@ -266,7 +285,7 @@ export const Sky = {
 
   speak(lang) {
     if (this.flat || !map) return;
-    const go = () => { for (const id of ['areas', 'names']) map.setLayoutProperty(id, 'text-field', lang === 'ta' ? ['coalesce', ['get', 'ta'], ['get', 'en']] : ['get', 'en']); };
+    const go = () => { if (ready) for (const id of ['areas', 'names']) map.setLayoutProperty(id, 'text-field', lang === 'ta' ? ['coalesce', ['get', 'ta'], ['get', 'en']] : ['get', 'en']); };
     lang === 'ta' && document.fonts ? document.fonts.load('600 48px "Anek SemiBold"', 'ஏரி').then(go, go) : go();
   },
 

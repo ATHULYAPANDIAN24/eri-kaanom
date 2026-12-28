@@ -20,10 +20,15 @@ jobs:
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [without WebGL, with the 3D map]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: node --test tests/search.test.js tests/check.test.js tests/words.test.js tests/city.test.js
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: node --test tests/page.test.js
+      - run: node --test --test-name-pattern="$PART" tests/page.test.js
+        env: {PART: '${{ matrix.part }}'}
