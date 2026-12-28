@@ -329,9 +329,14 @@ function say(what) { said = what; $('wait').textContent = what && tongue.t[what]
 
 /* Goes up when the photos of the first view are here. Seven seconds at the most: then the rest arrives in the open. */
 const curtain = () => new Promise(done => {
-  const end = performance.now() + 7000;
-  let good = 0;
-  (function look() { good = Sky.seen() ? good + 1 : 0; if (good > 3 || performance.now() > end) done(); else setTimeout(look, 90); })();
+  const end = performance.now() + 7000, count = () => { frames++; };
+  let frames = 0;                                                                          // until it has drawn a few pictures, the map does not know yet what it is missing
+  Sky.jobs.push(count);
+  (function look() {
+    if (!Sky.flat && !(frames > 3 && Sky.seen()) && performance.now() < end) return setTimeout(look, 20);
+    Sky.jobs.splice(Sky.jobs.indexOf(count) >>> 0, 1);
+    done();
+  })();
 });
 
 async function begin() {
