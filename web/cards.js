@@ -128,7 +128,7 @@ export function checks(where) {
   return [h('ol', { className: 'checks' }, t.before.map(([a, b], i) => {
     const box = h('input', { type: 'checkbox', id: `${where}-${i}`, checked: ticks[i] === '1', onchange: () => { ticks[i] = box.checked ? '1' : '0'; memory.set('checks', ticks.join('')); tell(); } }), p = h('p');
     p.innerHTML = b;                                                                       // our own sentences from words.js
-    return h('li', null, h('label', null, box, h('strong', null, a), p, i === 2 && tongue.code === 'en' && h('span', { className: 'script', lang: 'ta' }, h('span', { lang: 'en' }, t.script.split('{words}')[0]), words)));
+    return h('li', null, h('label', null, box, h('strong', null, h('span', null, a)), p, i === 2 && tongue.code === 'en' && h('span', { className: 'script', lang: 'ta' }, h('span', { lang: 'en' }, t.script.split('{words}')[0]), words)));
   })), out];
 }
 

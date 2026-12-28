@@ -148,8 +148,9 @@ button:active,.btn:active{transform:scale(.97)}
 .checks input{appearance:none;grid-row:1/4;width:34px;height:34px;margin:0;border:2.5px solid currentColor;border-radius:0;display:grid;place-items:center;cursor:pointer;background:none}
 .checks input::after{content:"";width:18px;height:9px;border:solid currentColor;border-width:0 0 4px 4px;transform:translateY(-3px) rotate(-45deg) scale(0);transition:transform .35s var(--glide)}
 .checks input:checked::after{transform:translateY(-3px) rotate(-45deg) scale(1)}
-.checks strong{font-size:clamp(21px,5.6vw,30px);font-weight:720;font-stretch:86%;line-height:1.12;background:linear-gradient(currentColor,currentColor) 0 56%/0 2.5px no-repeat;transition:background-size .5s var(--glide);justify-self:start}
-.checks input:checked~strong{background-size:100% 2.5px}
+.checks strong{font-size:clamp(21px,5.6vw,30px);font-weight:720;font-stretch:86%;line-height:1.12;justify-self:start}
+.checks strong span{background:linear-gradient(currentColor,currentColor) 0 56%/0 2.5px no-repeat;transition:background-size .5s var(--glide)}
+.checks input:checked~strong span{background-size:100% 2.5px}
 .checks p{max-width:46em}
 .checks .script{font-size:16px;opacity:.85}
 .done{font-weight:700;margin-top:14px}
