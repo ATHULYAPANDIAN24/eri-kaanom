@@ -155,7 +155,7 @@ function hero(t) {
   SCENES.hero.tick = (p, year) => {
     const { month: m, n } = shareAt(year), a = month(`${m}-15`), b = fill(t.heroTick, { n });
     if (when.textContent !== a) when.textContent = a;
-    if (share.textContent !== b) { share.textContent = b; $('ask').style.setProperty('--water', n / 100); }        // the word "lake" is a gauge: it fills and dries with the real ones
+    if (share.textContent !== b) { share.textContent = b; $('ask').style.setProperty('--level', n / 100); }        // the word "lake" is a gauge: it fills and dries with the real ones
   };
 }
 
@@ -219,7 +219,7 @@ export const Story = {
     let view = k ? this.path(a, b).at(ease.inOut(k)) : a.view(p);
     if (!world.calm) view = { ...view, bearing: view.bearing + 1.6 * Math.sin(world.clock * .13), pitch: view.pitch + .7 * Math.sin(world.clock * .09) };
     if (from) {
-      from.t += dt / from.s;
+      if (!from.held) from.t += dt / from.s;
       if (from.t >= 1 || world.calm) from = null; else view = Sky.path(from.view, view, Math.min(innerWidth, 1100)).at(from.curve(from.t));
     }
     Sky.put(view);
@@ -256,9 +256,11 @@ export const Story = {
     for (const l of D.lakes) { const [x, y] = l.at ??= local(l.lon, l.lat), d = line - (x * -.158 + y * .987); s[4 * l.id + 3] = on > .02 && d > 0 ? 255 * on * Math.exp(-d / 2600) : 0; }
   },
 
-  /* The curtain opens high above the city; coming back from the map, the camera flies home from where it was. */
+  /* The curtain opens high above the city: hold() waits up there until the photos are in, open() starts the flight.
+     Coming back from the map, the camera flies home from where it was. */
   first() { const v = SCENES.hero.view(0); return { ...v, zoom: v.zoom - 1.25, pitch: 34, bearing: v.bearing - 34 }; },
-  open() { begun = world.clock; if (scrollY < 40 && !world.calm) from = { view: this.first(), t: 0, s: 4.2, curve: ease.out }; },
+  hold() { if (scrollY < 40 && !world.calm) from = { view: this.first(), t: 0, s: 4.2, curve: ease.out, held: true }; },
+  open() { if (!from?.held) this.hold(); begun = world.clock; if (from) from.held = false; },
   leave() { this.on = false; world.rest = false; soft = null; if (this.flashed) this.watch(0, 0); this.lit = undefined; aim.beams = 0; aim.spot = 1; world.film = null; },
   back() { this.on = true; layout(); if (Sky.ready()) from = { view: Sky.here(), t: 0, s: 2, curve: ease.inOut }; now = -1; this.turn(); },
 };

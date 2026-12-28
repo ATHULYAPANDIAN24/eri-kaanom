@@ -2,8 +2,8 @@
 const WORDS = {
   en: {
     other: 'தமிழ்', name: 'Eri Kaanom', tag: 'The lake is missing', placeholder: 'Street, area or lake', search: 'Search', near: 'Near me', play: 'Play the years', stop: 'Stop', now: 'Now', year: 'Year',
-    old: 'Old water', in: 'Zoom in', out: 'Zoom out', loading: 'Loading the map…', loadFail: 'The map did not load. Check your internet and open the page again.',
-    flat: 'This device cannot draw the moving map. Search, answers and photos still work.',
+    old: 'Old water', in: 'Zoom in', out: 'Zoom out', loading: 'Loading the map…', soon: 'Loading…', listing: 'Loading the street names…', loadFail: 'The map did not load. Check your internet and open the page again.',
+    flat: 'The 3D map cannot run here. Search, answers and photos still work.',
     hero: 'Was your street a {lake?}', heroSay: 'Type any street in Chennai. See the water that was there, and what stands on it now.', tries: ['Velachery', 'Kannagi Nagar', 'Karanai marsh', 'Porur Lake'],
     heroTick: '{n}% of lake area under water', down: 'Scroll to see what happened to them', explore: 'Explore the map', toStory: 'Back to the story',
     all: ['{n} lakes, ponds and marshes', 'Every one we found on the open map of Chennai and its suburbs. The blue is real. It covers as much of each lake as satellites found under water.'],
@@ -59,8 +59,8 @@ const WORDS = {
   },
   ta: {
     other: 'English', name: 'ஏரி காணோம்', tag: 'ஏரி காணோம்', placeholder: 'தெரு, பகுதி, ஏரி', search: 'தேடு', near: 'அருகில்', play: 'ஆண்டுகளை ஓட்டு', stop: 'நிறுத்து', now: 'இன்று', year: 'ஆண்டு',
-    old: 'பழைய நீர்', in: 'பெரிதாக்கு', out: 'சிறிதாக்கு', loading: 'வரைபடம் வருகிறது…', loadFail: 'வரைபடம் வரவில்லை. இணைய இணைப்பைப் பார்த்து மீண்டும் திறக்கவும்.',
-    flat: 'இந்தக் கருவியில் அசையும் வரைபடம் வராது. தேடல், பதில்கள், படங்கள் வேலை செய்யும்.',
+    old: 'பழைய நீர்', in: 'பெரிதாக்கு', out: 'சிறிதாக்கு', loading: 'வரைபடம் வருகிறது…', soon: 'வருகிறது…', listing: 'தெருப் பெயர்கள் வருகின்றன…', loadFail: 'வரைபடம் வரவில்லை. இணைய இணைப்பைப் பார்த்து மீண்டும் திறக்கவும்.',
+    flat: '3D வரைபடம் இங்கே இயங்காது. தேடல், பதில்கள், படங்கள் வேலை செய்யும்.',
     hero: 'உங்கள் தெரு {ஏரியாக} இருந்ததா?', heroSay: 'சென்னையின் எந்தத் தெருவையும் தட்டச்சு செய்யுங்கள். அங்கே இருந்த நீரையும், இன்று அதன் மேல் என்ன நிற்கிறது என்பதையும் பாருங்கள்.', tries: ['வேளச்சேரி', 'கண்ணகி நகர்', 'காரணை', 'போரூர் ஏரி'],
     heroTick: 'ஏரிப் பரப்பில் {n}% நீருக்கு அடியில்', down: 'அவற்றுக்கு என்ன ஆனது என்று பார்க்க கீழே செல்லுங்கள்', explore: 'வரைபடத்தைப் பாருங்கள்', toStory: 'கதைக்குத் திரும்பு',
     all: ['{n} ஏரி, குளம், சதுப்பு நிலங்கள்', 'சென்னை, புறநகரின் திறந்த வரைபடத்தில் நாங்கள் கண்டவை அனைத்தும். இந்த நீலம் உண்மையானது. ஒவ்வொரு ஏரியிலும் செயற்கைக்கோள் நீரைக் கண்ட அளவுக்கே நீலம் உள்ளது.'],

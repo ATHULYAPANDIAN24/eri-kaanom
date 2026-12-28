@@ -177,6 +177,8 @@ const oldGround = once(async () => {
   return g.getImageData(0, 0, c.width, c.height).data;
 });
 
+export const warm = oldGround;
+
 /* A small ring around one spot, for the photos. */
 export const dot = (lat, lon, r = .00019) => ({ type: 'Polygon', coordinates: [Array.from({ length: 25 }, (_, i) => [lon + r * Math.cos(i * Math.PI / 12), lat + r * Math.sin(i * Math.PI / 12)])] });
 

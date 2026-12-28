@@ -31,7 +31,7 @@ button:active,.btn:active{transform:scale(.97)}
 #shade{position:fixed;inset:0;height:100lvh;z-index:1;pointer-events:none;transition:opacity .7s;background:linear-gradient(to top,#08161bf5 0,#08161be0 26%,#08161b7a 46%,#08161b00 66%),linear-gradient(to bottom,#08161bb0,#08161b00 110px)}
 .explore #shade{opacity:0}
 .maplibregl-map{font:inherit!important}
-.pin{width:34px;height:46px;pointer-events:none}
+.pin{width:34px;height:46px;pointer-events:none}html:not(.alive) .pin{visibility:hidden}
 .pin b{position:absolute;left:2px;top:0;width:30px;height:30px;background:var(--board);border:3px solid var(--ink);border-radius:50% 50% 50% 4px;transform:rotate(-45deg);box-shadow:0 0 0 1.5px #fff;animation:drop .7s var(--glide) both}
 .pin i{position:absolute;left:50%;bottom:-9px;width:64px;height:28px;margin-left:-32px;border:2.5px solid var(--board);border-radius:50%;animation:ring 2.6s ease-out infinite}
 @keyframes drop{from{transform:translateY(-70px) rotate(-45deg);opacity:0}}
@@ -75,7 +75,7 @@ button:active,.btn:active{transform:scale(.97)}
 #hits .none{cursor:default;font-weight:500}#hits .none:hover{background:none}
 #hero #hits{top:auto;bottom:calc(100% + 6px);--shut:inset(100% -80px 0 -80px)}
 #tries{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:none!important;width:100vw!important;margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut)}
-#tries button{flex:none;min-height:44px;padding:7px 14px;font-size:16px;font-weight:540}
+#tries a{flex:none;min-height:44px;padding:7px 14px;font-size:16px;font-weight:540}
 .explore #find{max-width:none;box-shadow:inset 0 0 0 2.5px var(--ink),0 0 0 1px var(--board),0 8px 24px #0007}
 .explore #q{min-height:46px;font-size:17px;padding-left:14px}
 .explore #find button{min-height:42px;width:44px}
@@ -96,7 +96,8 @@ button:active,.btn:active{transform:scale(.97)}
 .pane h1{font-size:clamp(56px,17.4vw,112px)}
 :lang(ta) .pane h1{font-size:clamp(40px,11.4vw,72px)}
 /* The word "lake" holds water, as high as in the real lakes that month. */
-.wet{--w:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='400'%3E%3Cpath fill='%2343d3e6' d='M0 7q15-9 30 0t30 0 30 0 30 0v393H0z'/%3E%3C/svg%3E");display:inline-block;padding-bottom:.12em;margin-bottom:-.12em;color:transparent;background:var(--w) 0 calc((1 - var(--water,.57))*.74em + .1em)/120px 400px repeat-x,linear-gradient(var(--text),var(--text));-webkit-background-clip:text;background-clip:text;transition:background-position-y .5s linear;animation:tide 5s linear infinite}
+:root{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='400'%3E%3Cpath fill='%2343d3e6' d='M0 7q15-9 30 0t30 0 30 0 30 0v393H0z'/%3E%3C/svg%3E")}
+.wet{display:inline-block;padding-bottom:.12em;margin-bottom:-.12em;color:transparent;background:var(--wave) 0 calc((1 - var(--level,.57))*.74em + .1em)/120px 400px repeat-x,linear-gradient(var(--text),var(--text));-webkit-background-clip:text;background-clip:text;transition:background-position-y .5s linear;animation:tide 5s linear infinite}
 @keyframes tide{to{background-position-x:120px,0}}
 .pane h2{font-size:clamp(44px,12.6vw,84px)}
 :lang(ta) .pane h2{font-size:clamp(33px,8.8vw,56px)}
@@ -104,10 +105,17 @@ button:active,.btn:active{transform:scale(.97)}
 .pane .small{font-size:16px;color:var(--soft)}
 #slot,#tries{width:100%}
 #slot{min-height:60px}
+#hero .pane>*{animation:rise .8s var(--glide) backwards}#hero .pane>:nth-child(2){animation-delay:90ms}#hero .pane>:nth-child(3){animation-delay:170ms}#hero .pane>:nth-child(n+4){animation-delay:250ms}
 .js .pane>*{transition:opacity .7s,transform .9s var(--glide);transition-delay:calc(var(--i,0)*70ms)}
 .js .pane:not(.on)>*{opacity:0;transform:translateY(34px)}
 .js .pane.over>*{transform:translateY(-26px)}
-#wait{font-size:16px!important;color:var(--soft)}#wait:empty{display:none}
+/* One place for two things: while the map is on its way a small wave runs here, then the numbers take over. */
+#now{display:grid;width:100%;max-width:560px}
+#now>*{grid-area:1/1;max-width:none}
+#wait{font-size:16px!important;color:var(--soft);border-top:1px solid var(--line);padding-top:12px}#wait:empty{display:none}
+#wait:not(:empty)~#tick{visibility:hidden}
+#wait[data-what=loading]::after,.wait::after,.coming #credit::after{content:"";display:block;width:180px;height:13px;margin-top:9px;background:var(--wave) 0 0/120px 400px repeat-x;animation:tide 1.6s linear infinite}
+.flat #now>*{grid-area:auto}.flat #wait{border:0;padding:0 0 14px}.flat #wait~#tick{visibility:visible}
 #tick{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;width:100%;max-width:560px;font-size:16px;color:var(--soft);line-height:1.25;border-top:1px solid var(--line);padding-top:12px}
 #tick b{color:var(--text);font-weight:680;font-stretch:84%;font-size:20px;min-width:92px;font-variant-numeric:tabular-nums}
 #tick .down{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--text);margin-top:2px}
@@ -183,7 +191,7 @@ button:active,.btn:active{transform:scale(.97)}
 .say b.long{font-size:clamp(46px,13.5vw,72px);line-height:.92}
 .say.bad b{color:var(--red)}.say.warn b{color:var(--board)}.say.good b{color:var(--water)}
 .note{color:var(--soft);font-size:16px;line-height:1.45;max-width:62ch}
-.note:empty{display:none}
+.note:empty{display:none}.wait,.fail{padding-top:30px}
 .before{display:grid;gap:14px;scroll-margin-top:90px}
 #card h2{font-size:clamp(32px,9vw,44px);margin-top:8px}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
@@ -256,7 +264,7 @@ button:active,.btn:active{transform:scale(.97)}
 #tools [aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--ink)}
 #credit b{display:block;font-size:14.5px;font-weight:600;color:#fff}
 #credit{position:fixed;z-index:18;left:var(--gut);max-width:calc(100vw - 88px);top:calc(70px + env(safe-area-inset-top));font-size:13px;line-height:1.3;color:#fffc;background:#08161bd4;padding:5px 9px 4px;margin-left:-9px;display:none}
-.explore.alive #credit{display:block}
+.explore.alive #credit,.explore.coming #credit{display:block}
 dialog{border:0;padding:18px;width:min(520px,94vw);max-height:94svh;background:var(--deep);color:var(--text);box-shadow:0 30px 90px #000}
 dialog::backdrop{background:#030a0cd9}
 dialog img,dialog canvas{display:block;width:100%;height:auto}
@@ -292,7 +300,7 @@ dialog>*+*{margin-top:13px}
   #credit{left:auto;right:20px;top:auto;bottom:98px;max-width:none}
   #play{width:54px;height:54px}
 }
-@media(min-width:1600px){.pane p{font-size:23px}#find,#tick,.curve,.fields,.log,.tries{max-width:660px}#tick{font-size:18px}}
+@media(min-width:1600px){.pane p{font-size:23px}#find,#now,#tick,.curve,.fields,.log,.tries{max-width:660px}#tick{font-size:18px}}
 @media(min-width:900px) and (max-height:700px){.pane{gap:16px;padding-top:88px;padding-bottom:22px}.count b{font-size:88px}}
 @media(min-width:640px) and (max-height:519px){
   :root{--gut:max(20px,env(safe-area-inset-left))}
@@ -302,7 +310,7 @@ dialog>*+*{margin-top:13px}
   .pane p{font-size:17px;line-height:1.35}
   .count b{font-size:60px}.log td{padding-block:6px 4px}.tries{gap:6px}
   #slot,#q{min-height:50px}
-  #tick{grid-template-columns:auto auto 1fr;padding-top:8px;max-width:600px}#tick .down{grid-column:auto;justify-self:end;margin:0}
+  #now{max-width:600px}#tick{grid-template-columns:auto auto 1fr;padding-top:8px;max-width:600px}#wait{padding-top:8px}#tick .down{grid-column:auto;justify-self:end;margin:0}
   #tools{top:12px;right:12px}#credit{right:70px;top:12px;bottom:auto}
   #player{padding:5px 16px}
 }

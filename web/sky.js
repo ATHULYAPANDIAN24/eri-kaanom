@@ -300,6 +300,7 @@ export const Sky = {
     map.setPaintProperty('old-water', 'raster-opacity', on ? .85 : 0);
   },
 
+  seen: () => ready && map.areTilesLoaded(),                                   // are the photos of this view here?
   /* Has everything in view arrived? For the camera of the tests and the film. */
   still: () => ready && map.areTilesLoaded() && !city.busy && !moving,
 };

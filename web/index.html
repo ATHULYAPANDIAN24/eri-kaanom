@@ -19,6 +19,14 @@
 <link rel="preload" href="fonts/anek-latin-wide.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="stills/start-tall.webp" as="image" media="(max-aspect-ratio:1/1)">
 <link rel="preload" href="stills/start-wide.webp" as="image" media="(min-aspect-ratio:1001/1000)">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="world.js">
+<link rel="modulepreload" href="stage.js">
+<link rel="modulepreload" href="story.js">
+<link rel="modulepreload" href="photos.js">
+<link rel="modulepreload" href="cards.js">
+<link rel="modulepreload" href="poster.js">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,25 +39,27 @@
   <button id="back" type="button"></button>
   <div id="bar"></div>
   <button id="again" type="button"></button>
-  <button id="lang" type="button"></button>
+  <button id="lang" type="button" lang="ta">தமிழ்</button>
 </header>
 
 <main id="story">
   <section class="scene" id="hero">
-    <div class="pane">
+    <div class="pane on lit">
       <h1 id="ask">Was your street a <span class="wet">lake?</span></h1>
       <p class="lead" data-t="heroSay">Type any street in Chennai. See the water that was there, and what stands on it now.</p>
       <div id="slot">
         <form id="find" role="search" autocomplete="off">
           <input id="q" type="search" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Street, area or lake" placeholder="Street, area or lake" maxlength="200">
-          <button id="near" type="button"></button>
-          <button id="go" type="submit"></button>
+          <button id="near" type="button" aria-label="Near me"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg></button>
+          <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.4 15.4 20 20"/></svg></button>
           <ul id="hits" role="listbox" hidden></ul>
         </form>
       </div>
-      <p id="tries"></p>
-      <p id="wait" role="status"></p>
-      <figure id="tick" aria-hidden="true"></figure>
+      <p id="tries"><a class="btn" href="#at-1297726-8022092">Velachery</a><a class="btn" href="#at-1292765-8023967">Kannagi Nagar</a><a class="btn" href="#lake-20">Karanai marsh</a><a class="btn" href="#lake-42">Porur Lake</a></p>
+      <div id="now">
+        <p id="wait" role="status" data-what="loading">Loading the map…</p>
+        <figure id="tick" aria-hidden="true"><b>&nbsp;</b><span>&nbsp;</span><span class="down"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>Scroll to see what happened to them</span></figure>
+      </div>
     </div>
   </section>
   <section class="scene" id="all"><div class="pane"></div></section>

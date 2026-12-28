@@ -15,7 +15,8 @@ before(async () => {
 });
 after(async () => { await Promise.all([plain.close(), living.close()]); server.close(); });
 
-async function open(hash = '', { lang, size = 'phone', map = false, route, query = '', ...more } = {}) {
+/* `early`: comes back at once, before anything has loaded. */
+async function open(hash = '', { lang, size = 'phone', map = false, route, query = '', early = false, ...more } = {}) {
   const [width, height] = SIZES[size], phone = width < 900;
   const context = await (map ? living : plain).newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, ...more });
   if (lang) await context.addInitScript(l => { localStorage.lang ??= l; }, lang);
@@ -25,11 +26,20 @@ async function open(hash = '', { lang, size = 'phone', map = false, route, query
   page.on('pageerror', e => page.problems.push(e.message));
   page.on('response', r => { if (r.status() >= 400) page.problems.push(`${r.status()} ${r.url()}`); });
   if (route) await route(page);
-  await page.goto(root + (query || (map ? '?quality=low' : '')) + hash);
+  await page.goto(root + (query || (map ? '?quality=low' : '')) + hash, { waitUntil: early ? 'commit' : 'load' });
+  if (early) return page;
   await page.waitForFunction(() => /\b(alive|flat)\b/.test(document.documentElement.className), null, { timeout: 60000 });
   if (hash) await page.waitForSelector('#card h1');
   return page;
 }
+/* Keeps files back until go() is called: the first seconds on slow mobile data, for as long as a test likes. */
+function slow(files) {
+  let go;
+  const come = new Promise(done => { go = done; });
+  return { go, route: page => page.route(files, async r => { await come; await r.continue().catch(() => {}); }) };
+}
+/* Can it really be seen, or is it still faded out? */
+const shown = (page, what) => page.waitForFunction(w => { let e = document.querySelector(w), o = 1; if (!e?.innerText && !e?.querySelector('input,svg')) return false; for (; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return false; o *= s.opacity; } return o > .95; }, what);
 const text = (page, what) => page.locator(what).first().innerText();
 const reads = (page, what, words) => page.waitForFunction(([w, t]) => document.querySelector(w)?.innerText === t, [what, words]);      // words fade in, so wait until they can be read
 const search = async (page, words) => { await page.fill('#q', words); await page.waitForSelector('#hits li[role=option]'); await page.press('#q', 'Enter'); };
@@ -79,10 +89,10 @@ describe('without WebGL', { concurrency: 4 }, () => {
 
   test('the example buttons lead to an answer', async () => {
     const p = await open();
-    const names = await p.locator('#tries button').allInnerTexts();
+    const names = await p.locator('#tries a').allInnerTexts();
     assert.equal(names.length, 4);
     for (const name of names) {
-      await p.click(`#tries button:text-is("${name}")`);
+      await p.click(`#tries a:text-is("${name}")`);
       await p.waitForFunction(() => /^#(at|lake)-/.test(location.hash) && document.querySelector('#card .say'));
       await p.click('#back');
       await p.waitForFunction(() => document.documentElement.classList.contains('story'));
@@ -242,6 +252,64 @@ describe('without WebGL', { concurrency: 4 }, () => {
     await fine(q);
   });
 
+  test('slow data: the first screen is there at once, and an early tap is not lost', async () => {
+    for (const files of ['**/data/**', '**/app.js']) {                                        // before the data has come, and even before the script
+      const rest = slow(files), p = await open('', { early: true, route: rest.route });
+      for (const what of ['#hero h1', '#find', '#tries', '#wait']) await shown(p, what);
+      assert.equal(await text(p, 'h1'), 'Was your street a lake?');
+      assert.equal(await text(p, '#wait'), 'Loading the map…');
+      if (files === '**/data/**') await p.waitForFunction(() => document.documentElement.classList.contains('js'));
+      await p.tap('#tries a >> nth=1');
+      await p.waitForFunction(() => /^#at-/.test(location.hash));
+      if (files === '**/data/**') await shown(p, '#card .wait');
+      rest.go();
+      await p.waitForSelector('#card h1');
+      assert.match(await text(p, '#card h1'), /^Kannagi Nagar/);
+      await p.waitForFunction(() => /\bflat\b/.test(document.documentElement.className) && document.querySelector('#plain'));
+      await fine(p);
+    }
+  });
+
+  test('slow data: a shared link says that it is loading, and the way back works meanwhile', async () => {
+    const data = slow('**/data/**'), p = await open('#lake-20', { early: true, route: data.route });
+    await shown(p, '#card .wait');
+    assert.equal(await text(p, '#card'), 'Loading…');
+    await p.click('#lang');
+    assert.match(await text(p, '#card'), TAMIL);
+    await p.click('#lang');
+    await p.click('#back');
+    await shown(p, '#hero h1');
+    await p.goBack();
+    await shown(p, '#card .wait');
+    data.go();
+    await p.waitForSelector('#card h1');
+    assert.match(await text(p, '#card h1'), /Marsh near Karanai/);
+    await fine(p);
+  });
+
+  test('slow data: typing says that the street names are on their way', async () => {
+    const list = slow('**/search.json'), p = await open('', { route: list.route });
+    await p.fill('#q', 'velachery');
+    await p.waitForFunction(() => /Loading the street names/.test(document.querySelector('#hits').innerText));
+    list.go();
+    await p.waitForSelector('#hits li[role=option]');
+    assert.match(await text(p, '#hits li[role=option]'), /^Velachery/);
+    await fine(p);
+  });
+
+  test('no internet at the moment of asking: it says so, and asking again works', async () => {
+    let off = true;
+    const p = await open('', { route: page => page.route('**/ground.png', r => off ? r.abort() : r.continue()) });
+    await p.click('#tries a >> nth=1');
+    await p.waitForFunction(() => /did not load/.test(document.querySelector('#card').innerText));
+    off = false;
+    await p.click('#back');
+    await p.click('#tries a >> nth=1');
+    await p.waitForSelector('#card h1');
+    assert.match(await text(p, '#card h1'), /^Kannagi Nagar/);
+    await fine(p);
+  });
+
   test('works with the keyboard alone', async () => {
     const p = await open('', { size: 'laptop' });
     await p.focus('#q');
@@ -316,6 +384,22 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     await fine(p);
   });
 
+  test('slow data: the answer does not wait for the map, and stays put when the map arrives under it', async () => {
+    const files = slow('**/basins.png'), p = await open('', { map: true, early: true, route: files.route }), marsh = read('lakes.json').find(l => l.id === 20);
+    await p.evaluate(() => import(new URL('sky.js', document.baseURI)).then(() => 0));       // the map's code is there, but it cannot start yet: the most awkward moment to tap
+    await p.tap('#tries a >> nth=2');
+    await p.waitForSelector('#card .say');
+    await reads(p, '#note', 'Loading the map…');
+    await p.evaluate(() => { document.querySelector('#answer').scrollTop = 260; document.querySelector('#card h1').id = 'same'; });
+    files.go();
+    await p.waitForFunction(() => document.documentElement.classList.contains('alive'));
+    const at = await state(p);
+    assert.ok(Math.abs(at.lat - marsh.lat) < .02 && Math.abs(at.lon - marsh.lon) < .02 && at.zoom > 12.5, JSON.stringify(at));
+    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('#card #same').length, document.querySelector('#answer').scrollTop, document.querySelector('#q').value]), [1, 260, 'Karanai marsh']);
+    await p.waitForFunction(() => /^Photo: /.test(document.querySelector('#note').textContent));
+    await fine(p);
+  });
+
   test('a finger on the search list opens that place, not a lake behind the list', async () => {
     const p = await open('', { map: true });
     await p.fill('#q', 'kannagi nagar');
@@ -345,7 +429,7 @@ describe('with the 3D map', { concurrency: os.availableParallelism() < 4 ? 1 : 2
     assert.match(await p.getAttribute('html', 'class'), /\bflat\b/);
     assert.equal(await p.locator('#sky canvas').count(), 0);
     assert.match(await p.evaluate(() => document.getElementById('sky').style.backgroundImage), /stills\/hero-tall\.webp/);
-    assert.equal(await text(p, '#wait'), 'This device cannot draw the moving map. Search, answers and photos still work.');
+    assert.equal(await text(p, '#wait'), 'The 3D map cannot run here. Search, answers and photos still work.');
     await go(p, 'marsh', .5);
     await p.waitForFunction(() => /marsh-tall/.test(document.getElementById('sky').style.backgroundImage));
     await go(p, 'hero', 0);
