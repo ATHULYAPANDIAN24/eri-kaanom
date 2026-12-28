@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: node --test tests/search.test.js tests/check.test.js tests/words.test.js tests/city.test.js
-      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright@1
+      - run: timeout 150 npx playwright install --with-deps chromium || timeout 200 npx playwright install --with-deps chromium      # this download sometimes hangs: then once more
       - run: node --test --test-name-pattern="$PART" tests/page.test.js
         env: {PART: '${{ matrix.part }}'}
