@@ -26,6 +26,6 @@ export function showLetter(l, spots, proof) {
   sheet.replaceChildren(h('h2', null, w.title), h('p', null, w.say), paper, h('div', { className: 'row' }, first,
     h('a', { className: 'btn', href: HELPLINE, target: '_blank', rel: 'noopener' }, w.open), h('a', { className: 'btn', href: 'tel:1100' }, w.call)),
   status, h('button', { type: 'button', onclick: () => sheet.close() }, t.close2));
+  first.autofocus = true;                 // the button, not the letter: a phone would cover that with its keyboard. Set only here, because a frame refuses it on the way in
   sheet.showModal();
-  first.focus({ preventScroll: true });                                                      // not the letter: a phone would cover it with its keyboard
 }

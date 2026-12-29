@@ -224,8 +224,9 @@ describe('without WebGL', { concurrency: 4 }, () => {
       assert.ok(words.includes(`${fresh.lat}, ${fresh.lon}`) && words.includes(`https://athulyapandian24.github.io/eri-kaanom/#spot-${fresh.no}-${at(fresh)}`), words);
       assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Copy the letter');      // not the letter itself, or the phone's keyboard would cover it
       assert.deepEqual(await p.$$eval('#sheet a', a => a.map(e => e.href)), ['https://cmhelpline.tnega.org/portal/en/home', 'tel:1100']);
-      const [wide, high] = await p.$eval('#sheet', s => [s.scrollWidth - s.clientWidth, s.getBoundingClientRect().height]);
+      const [wide, high, read] = await p.$eval('#sheet', s => [s.scrollWidth - s.clientWidth, s.getBoundingClientRect().height, s.querySelector('textarea').scrollTop]);
       assert.ok(wide <= 0 && high <= 640, `${wide} ${high}`);
+      assert.equal(read, 0, 'the letter opens at its beginning');
       await p.fill('#sheet textarea', `${words} A. Kumar`);
       await p.click('text=Copy the letter');
       await p.waitForFunction(() => /^Copied/.test(document.querySelector('#sheet [role=status]').textContent));
