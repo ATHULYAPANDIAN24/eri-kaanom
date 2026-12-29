@@ -16,7 +16,7 @@ export function letter(l, spots, proof, site) {
 
 export function showLetter(l, spots, proof) {
   const sheet = $('sheet'), t = tongue.t, w = t.letter, status = h('p', { className: 'note', role: 'status' }, w.how);
-  const site = /github\.io$|cloudfront\.net$/.test(location.hostname) ? location.origin + location.pathname : document.querySelector('meta[property="og:url"]').content;
+  const site = /github\.io$|cloudfront\.net$/.test(location.hostname) ? location.origin + location.pathname : document.querySelector('meta[property="og:url"]')?.content || location.href.split('#')[0];
   const paper = h('textarea', { spellcheck: false, 'aria-label': w.title, value: letter(l, spots, proof, site) });
   const copy = async () => {
     try { await navigator.clipboard.writeText(paper.value); } catch { paper.select(); if (!document.execCommand('copy')) { status.textContent = w.hold; return; } }
