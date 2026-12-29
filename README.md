@@ -12,7 +12,7 @@ Live: **https://athulyapandian24.github.io/eri-kaanom/** (English, with Tamil on
 
 Homes in Chennai are rented and sold on old lake beds, and the family finds out in the first big rain. The land records are online, but you need a survey number and old land words to read them. A street name gets you nowhere.
 
-Eri Kaanom starts from the street name.
+Hyderabad's lake agency opened a [lake check for home buyers](https://www.siasat.com/hydraa-launches-portal-to-check-ftl-before-buying-homes-3540671/) in September 2026. In Chennai, paid property sites check one plot at a time. Eri Kaanom is free, starts from the street name and watches 931 lakes, ponds and marshes.
 
 1. **Search** a street, area, school or lake, in English or Tamil. Spelling is forgiven: *velacheri*, *pallikarnai* and *வேளச்சேரி* all work.
 2. **Go there.** The map flies to the spot, over the whole city in 3D. Press play to see the same ground every year from 2017 to this season.
