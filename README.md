@@ -17,7 +17,7 @@ Hyderabad's lake agency opened a [lake check for home buyers](https://www.siasat
 1. **Search** a street, area, school or lake, in English or Tamil. Spelling is forgiven: *velacheri*, *pallikarnai* and *வேளச்சேரி* all work.
 2. **Go there.** The map flies to the spot, over the whole city in 3D. Press play to see the same ground every year from 2017 to this season.
 3. **Get an answer.** Inside a lake, water seen here before, a lake close by, or nothing seen, with the evidence and every lake within a kilometre.
-4. **Act.** What to ask before paying, the way to the government's own land check, directions, and a "missing" poster to share.
+4. **Act.** What to ask before paying, the way to the government's own land check, directions, and a "missing" poster to share. Where ground turned hard this season, there is also a ready letter that asks the government to come and check. You copy it into the Chief Minister's helpline (1100). It blames nobody, and it is not offered for older ground, where families may have lived for years.
 
 ## What it found
 
@@ -95,7 +95,7 @@ Tests:
 
 ```bash
 pip install -r requirements-dev.txt && python -m pytest tests
-node --test tests/search.test.js tests/check.test.js tests/words.test.js tests/city.test.js
+node --test tests/search.test.js tests/check.test.js tests/words.test.js tests/letter.test.js tests/city.test.js
 npm install --no-save playwright && node --test tests/page.test.js
 ```
 
@@ -165,6 +165,8 @@ Our DEXATHON 2026 project NEERKATTI watched one marsh, Pallikaranai. This is a n
 | Detector | Google's ready-made land labels, run once | Our own small model, run on every new satellite pass |
 | New photos | When somebody runs the scripts | A robot looks every evening |
 | Tested on | Its 10 biggest patches, checked by eye | 37 alarms replayed over three past years |
+| Letter to the government | Complaint and RTI letters, to three offices | One neutral letter for fresh changes, to the Chief Minister's helpline |
+| Photos sent in by people | Yes, checked by an AI | No |
 | Looks like | A flat map | A 3D city that grows year by year |
 
 The code is under the MIT licence. The data keeps the terms above.

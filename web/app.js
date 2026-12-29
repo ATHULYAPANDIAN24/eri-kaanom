@@ -1,5 +1,6 @@
 /* Puts the page together: loads the data, answers what you type or tap, and moves between the story and the map.
-   Addresses: #map, #new, #lake-12, #spot-7, #at-1293450-8021230. Anything else is the story. */
+   Addresses: #map, #new, #lake-12, #spot-7, #at-1293450-8021230. Anything else is the story.
+   A letter names a spot with its ground, #spot-7-1293450-8021230: once that number is gone, or means another place, the ground itself is shown. */
 import { $, h, icon, tongue, fill, ha, date, month, nameOf, memory, load, once, wide, column } from './ui.js';
 import { world, covers, clamp, mix, ease, run, FIRST, NOW } from './world.js';
 import { Sky, bring, raise, aim, glide } from './stage.js';
@@ -52,14 +53,15 @@ const waiting = () => { if (!$('card').children.length || $('card').querySelecto
 /* Shows what the address names. `only`: the map has just arrived, or just gone, under a card that may be open already;
    then the card stays as it is, wherever its reader has got to, and only the map moves. */
 async function route(move = true, only = false) {
-  const mine = only ? turn : ++turn, [, kind, a, b] = /^#(map|lake|spot|at|new)(?:-(\d+))?(?:-(\d+))?$/.exec(location.hash) || [];
+  const mine = only ? turn : ++turn, [, kind, a, b, c] = /^#(map|lake|spot|at|new)(?:-(\d+))?(?:-(\d+))?(?:-(\d+))?$/.exec(location.hash) || [];
   if (!D) { if (kind) { enter(); waiting(); } else leave(); return; }
   if (!only) {
     Voice.hush();
     if (!keep && document.activeElement !== $('q')) $('q').value = '';                       // the box only names a place that was typed or picked
     keep = false;
   }
-  const lake = kind === 'lake' && D.byId.get(+a), spot = kind === 'spot' && D.byNo.get(+a), place = kind === 'at' && covers(a / 1e5, b / 1e5) && [a / 1e5, b / 1e5];
+  const lake = kind === 'lake' && D.byId.get(+a), ground = kind === 'at' ? [a / 1e5, b / 1e5] : kind === 'spot' && c && [b / 1e5, c / 1e5], listed = kind === 'spot' && D.byNo.get(+a);
+  const spot = listed && (!ground || Math.hypot(listed.properties.lat - ground[0], listed.properties.lon - ground[1]) < .003) && listed, place = !spot && ground && covers(...ground) && ground;
   if (!(lake || spot || place || kind === 'map' || kind === 'new')) { choose(null); document.title = tongue.t.name; return leave(); }
   enter();
   const fly = view => Sky.fly(view, only ? { ms: 0 } : {});

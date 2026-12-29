@@ -212,6 +212,36 @@ describe('without WebGL', { concurrency: 4 }, () => {
     await fine(p);
   });
 
+  test('fresh hard ground: a letter to the government, ready to copy; older ground has none', async () => {
+    const data = read('spots.json'), [fresh, older] = data.features.filter(f => f.properties.kind === 'lost').map(f => f.properties), other = data.features.map(f => f.properties).find(p => Math.abs(p.lat - fresh.lat) > .05);
+    fresh.kind = 'new';                                                                      // one old spot plays a fresh one, so that this runs in every season
+    const route = page => page.route('**/data/spots.json', r => r.fulfill({ json: data })), at = p => `${Math.round(p.lat * 1e5)}-${Math.round(p.lon * 1e5)}`;
+    const p = await open(`#spot-${fresh.no}`, { size: 'small', route, permissions: ['clipboard-read', 'clipboard-write'] });
+    for (const hash of [`#lake-${fresh.lake}`, `#spot-${fresh.no}`]) {
+      await p.evaluate(h => { document.querySelector('#card').replaceChildren(); location.hash = h; }, hash);
+      await p.click('text=Ask the government to check');
+      const words = await p.inputValue('#sheet textarea');
+      assert.ok(words.includes(`${fresh.lat}, ${fresh.lon}`) && words.includes(`https://athulyapandian24.github.io/eri-kaanom/#spot-${fresh.no}-${at(fresh)}`), words);
+      assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Copy the letter');      // not the letter itself, or the phone's keyboard would cover it
+      assert.deepEqual(await p.$$eval('#sheet a', a => a.map(e => e.href)), ['https://cmhelpline.tnega.org/portal/en/home', 'tel:1100']);
+      const [wide, high] = await p.$eval('#sheet', s => [s.scrollWidth - s.clientWidth, s.getBoundingClientRect().height]);
+      assert.ok(wide <= 0 && high <= 640, `${wide} ${high}`);
+      await p.fill('#sheet textarea', `${words} A. Kumar`);
+      await p.click('text=Copy the letter');
+      await p.waitForFunction(() => /^Copied/.test(document.querySelector('#sheet [role=status]').textContent));
+      assert.equal(await p.evaluate(() => navigator.clipboard.readText()), `${words} A. Kumar`);
+      await p.click('#sheet > button');
+      assert.equal(await p.locator('#sheet[open]').count(), 0);
+    }
+    /* The link in a letter: the spot itself; once its number is gone, or means another place, the same ground. */
+    for (const [hash, say] of [[`#spot-${fresh.no}-${at(fresh)}`, /New this season/], [`#spot-9999999-${at(fresh)}`, /inside/], [`#spot-${other.no}-${at(fresh)}`, /inside/], [`#spot-${older.no}`, /Gone/]]) {
+      await p.evaluate(h => { document.querySelector('#card').replaceChildren(); location.hash = h; }, hash);
+      assert.match(await text(p, '#card .say'), say, hash);
+      assert.equal(await p.locator('#card .wide').count(), say.source === 'New this season' ? 1 : 0, hash);
+    }
+    await fine(p);
+  });
+
   test('share copies the link where the phone has no share menu', async () => {
     const p = await open('#lake-123', { size: 'laptop', permissions: ['clipboard-read', 'clipboard-write'] });
     await p.evaluate(() => { delete Navigator.prototype.share; });

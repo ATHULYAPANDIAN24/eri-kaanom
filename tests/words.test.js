@@ -15,4 +15,5 @@ test('Tamil sentences are in Tamil', () => {
 
 test('we never blame anyone or promise a legal answer', () => {
   for (const [k, v] of flat(WORDS.en)) assert.doesNotMatch(v, /illegal|encroach|guarantee|\bsafe\b|criminal|mafia/i, k);
+  for (const [k, v] of flat(WORDS.ta)) assert.doesNotMatch(v, /ஆக்கிரமி|சட்டவிரோத|குற்றவாளி/, k);
 });

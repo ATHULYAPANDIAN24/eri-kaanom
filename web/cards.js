@@ -3,6 +3,7 @@ import { $, h, svg, icon, tongue, fill, ha, date, month, upper, metres, nameOf, 
 import { world, merc, run, ease } from './world.js';
 import { cut, lines } from './photos.js';
 import { showPoster } from './poster.js';
+import { showLetter } from './letter.js';
 
 let D;
 export const use = data => { D = data; };
@@ -57,7 +58,8 @@ function slider(box, outline) {
   return frame;
 }
 
-function actions(lat, lon, words, poster) {
+/* `fresh`: what turned hard this season, for the letter to the government. Not for older ground: families may have lived there for years. */
+function actions(lat, lon, words, poster, fresh = []) {
   const t = tongue.t, status = h('p', { className: 'note', role: 'status' });
   const share = button(t.share, async () => {
     const url = location.href;
@@ -67,7 +69,8 @@ function actions(lat, lon, words, poster) {
   return [h('div', { className: 'do' },
     link(t.go, `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, 'btn loud', 'go'),
     link(t.sharp, `https://www.google.com/maps/@?api=1&map_action=map&center=${lat},${lon}&zoom=17&basemap=satellite`, 'btn', 'sharp'),
-    share, poster && button(t.poster, () => showPoster(poster), '', 'poster'), Voice.button(words)), status];
+    share, poster && button(t.poster, () => showPoster(poster), '', 'poster'), Voice.button(words),
+    fresh.length > 0 && button(t.letter.title, () => showLetter(D.byId.get(fresh[0].lake), fresh, D.proof.total), 'wide', 'letter')), status];
 }
 
 export const Voice = {
@@ -137,11 +140,13 @@ const posterOf = (l, lost, then) => ({ name: c => nameOf(l, c), box: l.box, outl
   story: c => l.status !== 'shrinking' ? fill(WORDS[c].posterBuilt, { n: builtShare(l) }) : fill(WORDS[c].posterLost, { n: ha(lost) }) });
 const all = () => h('div', { className: 'row' }, link(tongue.t.all931, '#map'), link(tongue.t.toStory, '#home'));
 
+const freshIn = l => D.spots.map(f => f.properties).filter(p => p.kind === 'new' && p.lake === l.id);
+
 export function lakeCard(l) {
   const t = tongue.t, bad = ['missing', 'shrinking', 'partly'].includes(l.status), gone = l.lost + l.new, state = fill(t.status[l.status], { n: builtShare(l) });
   const under = l[tongue.code] ? fill(t.unnamed, { kind: t.kinds[l.kind], near: tongue.code === 'ta' ? l.near_ta || l.near : l.near }) : null;
   return [board(nameOf(l), under), say(state, loud[l.status]), slider(l.box, D.outline.get(l.id)),
-    ...actions(l.lat, l.lon, [nameOf(l), state, ...(gone ? [`${t.lost}: ${fill(t.ha, { n: ha(gone) })}`] : [])], bad && posterOf(l, gone, D.status.photos[0])),
+    ...actions(l.lat, l.lon, [nameOf(l), state, ...(gone ? [`${t.lost}: ${fill(t.ha, { n: ha(gone) })}`] : [])], bad && posterOf(l, gone, D.status.photos[0]), freshIn(l)),
     facts([t.size, fill(t.ha, { n: ha(l.ha) })], l.status !== 'small' && [t.built, `${builtShare(l)}%`], l.lost && [t.lost, fill(t.ha, { n: ha(l.lost) })], l.new && [t.fresh, fill(t.ha, { n: ha(l.new) })],
       [t.homes, fill(t.homesIs, { a: l.homes[0].toLocaleString('en-IN'), b: l.homes.at(-1).toLocaleString('en-IN') })]),
     l.water && vessel(l), chart(l), bad && line(t.fair, 'note'), follow(l), all()];
@@ -156,7 +161,7 @@ export function spotCard({ properties: p, geometry }) {
   const lons = lines(geometry).flat().map(c => c[0]), lats = lines(geometry).flat().map(c => c[1]), since = p.kind === 'new' ? p.photo[0].slice(0, 4) : '2018';
   return [board(nameOf(l)), say(sentence, 'bad'), shot(p), line(witness), line(t.fair, 'note'),
     ...actions(p.lat, p.lon, [nameOf(l), sentence, witness], { name: c => nameOf(l, c), outline: geometry, then: p.photo[0], now: p.photo[1],
-      box: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], story: c => fill(WORDS[c].posterLost, { n: ha(p.ha) }).replace('2018', since) }),
+      box: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], story: c => fill(WORDS[c].posterLost, { n: ha(p.ha) }).replace('2018', since) }, p.kind === 'new' ? [p] : []),
     h('div', { className: 'row' }, link(fill(t.whole, { kind: tongue.code === 'en' ? l.kind : t.kinds[l.kind] }), `#lake-${l.id}`), link(t.all931, '#map'))];
 }
 
