@@ -1,8 +1,10 @@
-# The robot. Every evening it looks for new satellite passes, updates the lakes and puts the site online.
+# The robot. Every night it looks for new satellite passes, updates the lakes and puts the site online.
 name: Look at the lakes
 on:
   schedule:
-    - cron: '37 15 * * *'          # 9:07 pm in Chennai; the satellite passes at about 10:40 am and its files arrive later that day
+    # 9:07 pm in Chennai (the satellite passes at about 10:40 am and its files arrive later that day), then every two hours until 7:07 am.
+    # GitHub's timer can be late or skip a turn, so there are six tries a night. The first one that works is the only one that looks.
+    - cron: '37 15,17,19,21,23,1 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,7 +17,28 @@ concurrency:
   group: site
   cancel-in-progress: false
 jobs:
+  due:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      look: ${{ steps.ask.outputs.look }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            engine/night.py
+            web/data/status.json
+          sparse-checkout-cone-mode: false
+      - name: Is tonight's look still to be done?
+        id: ask
+        run: echo "look=$(python3 engine/night.py)" | tee -a "$GITHUB_OUTPUT"
   look:
+    needs: due
+    if: ${{ !cancelled() && needs.due.outputs.look != 'no' }}      # a push, a run by hand, or no clear answer: look
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment:
@@ -23,6 +46,7 @@ jobs:
       url: ${{ steps.online.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with: {ref: main}
       - uses: actions/setup-python@v6
         if: github.event_name != 'push'
         with: {python-version: '3.13', cache: pip}
@@ -40,7 +64,7 @@ jobs:
           git add state web/data web/photos
           git diff --cached --quiet && exit 0
           git commit -m "Looked at the lakes on $(TZ=Asia/Kolkata date '+%d %b %Y')"
-          git push
+          git pull -q --rebase && git push
       - name: Is the website switched on yet?
         id: site
         env:

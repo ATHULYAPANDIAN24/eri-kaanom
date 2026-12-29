@@ -101,7 +101,7 @@ npm install --no-save playwright && node --test tests/page.test.js
 
 The last line opens the real page in a browser: on five screen sizes, in both languages, with and without the 3D map.
 
-`.github/workflows/site.yml` runs the daily look and puts the site online. In a fork, first choose **GitHub Actions** under Settings > Pages. `tests.yml` runs on every push.
+`.github/workflows/site.yml` runs the nightly look and puts the site online. GitHub's timer is free, but it can be late or skip a turn. So the robot gets six tries a night, and `engine/night.py` lets only the first one work. In a fork, first choose **GitHub Actions** under Settings > Pages. `tests.yml` runs on every push.
 
 ## On AWS
 
@@ -163,7 +163,7 @@ Our DEXATHON 2026 project NEERKATTI watched one marsh, Pallikaranai. This is a n
 | Answers | Did this patch of marsh change? | Was my street a lake, and what do I ask before I pay? |
 | Water | One photo after the 2021 floods | How full 477 lakes were, month by month since 2017 |
 | Detector | Google's ready-made land labels, run once | Our own small model, run on every new satellite pass |
-| New photos | When somebody runs the scripts | A robot looks every evening |
+| New photos | When somebody runs the scripts | A robot looks every night |
 | Tested on | Its 10 biggest patches, checked by eye | 37 alarms replayed over three past years |
 | Letter to the government | Complaint and RTI letters, to three offices | One neutral letter for fresh changes, to the Chief Minister's helpline |
 | Photos sent in by people | Yes, checked by an AI | No |
