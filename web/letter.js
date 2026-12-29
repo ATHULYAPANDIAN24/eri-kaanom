@@ -22,9 +22,10 @@ export function showLetter(l, spots, proof) {
     try { await navigator.clipboard.writeText(paper.value); } catch { paper.select(); if (!document.execCommand('copy')) { status.textContent = w.hold; return; } }
     status.textContent = w.copied;
   };
-  sheet.replaceChildren(h('h2', null, w.title), h('p', null, w.say), paper, h('div', { className: 'row' },
-    h('button', { type: 'button', className: 'loud', autofocus: true, onclick: copy }, w.copy), h('a', { className: 'btn', href: HELPLINE, target: '_blank', rel: 'noopener' }, w.open), h('a', { className: 'btn', href: 'tel:1100' }, w.call)),
+  const first = h('button', { type: 'button', className: 'loud', onclick: copy }, w.copy);
+  sheet.replaceChildren(h('h2', null, w.title), h('p', null, w.say), paper, h('div', { className: 'row' }, first,
+    h('a', { className: 'btn', href: HELPLINE, target: '_blank', rel: 'noopener' }, w.open), h('a', { className: 'btn', href: 'tel:1100' }, w.call)),
   status, h('button', { type: 'button', onclick: () => sheet.close() }, t.close2));
   sheet.showModal();
-  paper.scrollTop = 0;
+  first.focus({ preventScroll: true });                                                      // not the letter: a phone would cover it with its keyboard
 }
