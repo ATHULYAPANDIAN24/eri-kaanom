@@ -1,5 +1,5 @@
-"""Is tonight's look still to be done? GitHub's free timer is often late and sometimes skips a turn, so the robot gets
-several tries a night (.github/workflows/site.yml). The first one that comes does the work; to the others this says no."""
+"""Is tonight's look still to be done? GitHub's free timer is often late and skips many turns, so the robot tries every
+hour (.github/workflows/site.yml). The first try after 9 pm that comes does the work; to the others this says no."""
 import datetime as dt
 import json
 import pathlib

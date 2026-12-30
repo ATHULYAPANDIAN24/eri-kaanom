@@ -2,9 +2,10 @@
 name: Look at the lakes
 on:
   schedule:
-    # 9:07 pm in Chennai (the satellite passes at about 10:40 am and its files arrive later that day), then every two hours until 7:07 am.
-    # GitHub's timer can be late or skip a turn, so there are six tries a night. The first one that works is the only one that looks.
-    - cron: '37 15,17,19,21,23,1 * * *'
+    # The satellite passes at about 10:40 am and its files arrive later that day, so one look after 9 pm in Chennai is enough.
+    # But GitHub's timer is often late or skips a turn: in the first night, one of six tries came. So it tries every hour,
+    # and engine/night.py lets only the first one after 9 pm do the work.
+    - cron: '37 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

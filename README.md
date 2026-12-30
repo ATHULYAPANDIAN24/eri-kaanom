@@ -101,11 +101,11 @@ npm install --no-save playwright && node --test tests/page.test.js
 
 The last line opens the real page in a browser: on five screen sizes, in both languages, with and without the 3D map.
 
-`.github/workflows/site.yml` runs the nightly look and puts the site online. GitHub's timer is free, but it can be late or skip a turn. So the robot gets six tries a night, and `engine/night.py` lets only the first one work. In a fork, first choose **GitHub Actions** under Settings > Pages. `tests.yml` runs on every push.
+`.github/workflows/site.yml` runs the nightly look and puts the site online. GitHub's timer is free, but it is often late or skips a turn: in the first night, one of six tries came. So the robot tries every hour, and `engine/night.py` lets only the first try after 9 pm do the work. In a fork, first choose **GitHub Actions** under Settings > Pages. `tests.yml` runs on every push.
 
 ## On AWS
 
-`aws/template.yaml` is the same system as one SAM stack.
+`aws/template.yaml` is the same system as one SAM stack. Here the timer is EventBridge Scheduler: it starts within the minute, tries again after a failure, and tells the team if that does not help.
 
 ```mermaid
 flowchart LR
