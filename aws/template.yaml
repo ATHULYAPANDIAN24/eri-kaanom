@@ -77,7 +77,6 @@ Resources:
       MemorySize: 3008                                      # the most a new AWS account allows; the job peaks at 2.5 GB
       Timeout: 900
       EphemeralStorage: {Size: 2048}
-      ReservedConcurrentExecutions: 1                       # never two runs at once
       Environment: {Variables: {SITE: !Sub 'https://${Cdn.DomainName}/'}}
       EventInvokeConfig:
         MaximumRetryAttempts: 2

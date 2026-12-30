@@ -100,15 +100,35 @@ describe('without WebGL', { concurrency: 4 }, () => {
     await fine(p);
   });
 
-  test('Kannagi Nagar: the lakes around it, still there and missing', async () => {
+  test('Kannagi Nagar: careful, two lakes are gone, and one tap opens the nearest of them', async () => {
     const p = await open();
     await search(p, 'kannagi nagar');
     await p.waitForSelector('.around li');
-    const near = await text(p, '.around');
+    const [, n] = /^Careful\.\s+(\d+) lakes within a kilometre are mostly hard ground now\.$/.exec(await text(p, '#card .say')), near = await text(p, '.around');
     assert.match(near, /Kannagi Nagar Kulam/);
-    assert.match(near, /missing/i);
+    assert.equal(await p.locator('.around .bad').count(), +n);                             // every lake that was counted can be seen in the list
+    await p.click('text=See the pond near Kannagi Nagar');
+    await p.waitForFunction(() => location.hash === '#lake-478' && /^Missing\./.test(document.querySelector('#card .say')?.innerText));
+    await p.goBack();
     await p.click('.around a >> nth=0');
-    await p.waitForFunction(() => /^#lake-/.test(location.hash));
+    await p.waitForFunction(() => /^#lake-/.test(location.hash) && location.hash !== '#lake-478');
+    await fine(p);
+  });
+
+  test('a spot next to it, tapped and not searched, keeps its own answer, with the lakes around it below', async () => {
+    const p = await open('#at-1292775-8023980');
+    assert.equal(await text(p, '#card .say'), 'No lake seen here.');
+    assert.match(await text(p, '.around'), /missing/i);
+    await fine(p);
+  });
+
+  test('half hard ground is "mostly gone", not "missing", on the card and on the poster', async () => {
+    const half = l => { const n = Math.round(100 * l.built_now / l.ha); return l.status === 'missing' && n > 50 && n < 70; }, l = read('lakes.json').find(half);
+    const p = await open(`#lake-${l.id}`);
+    assert.match(await text(p, '#card .say'), /^Mostly gone\.\s+[56]\d% of it is hard ground today\.$/);
+    await p.click('text=Missing poster');
+    await p.waitForSelector('#sheet img');
+    assert.match(await p.getAttribute('#sheet img', 'alt'), /^PART MISSING: /);
     await fine(p);
   });
 

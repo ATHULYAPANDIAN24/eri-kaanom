@@ -1,5 +1,5 @@
 /* The answer: one card for a lake, a patch of lost ground, any spot you tap, the new spots, and the map itself. */
-import { $, h, svg, icon, tongue, fill, ha, date, month, upper, metres, nameOf, inText, builtShare, memory, once, wide as beside, column } from './ui.js';
+import { $, h, svg, icon, tongue, fill, ha, date, month, upper, metres, nameOf, inText, builtShare, called, memory, once, wide as beside, column } from './ui.js';
 import { world, merc, run, ease } from './world.js';
 import { cut, lines } from './photos.js';
 import { showPoster } from './poster.js';
@@ -136,14 +136,14 @@ export function checks(where) {
 }
 
 /* ---- the cards: each gives back the pieces, top to bottom ---- */
-const posterOf = (l, lost, then) => ({ name: c => nameOf(l, c), box: l.box, outline: D.outline.get(l.id), then, now: D.status.photos.at(-1),
+const posterOf = (l, lost, then) => ({ whole: called(l) === 'missing', name: c => nameOf(l, c), box: l.box, outline: D.outline.get(l.id), then, now: D.status.photos.at(-1),
   story: c => l.status !== 'shrinking' ? fill(WORDS[c].posterBuilt, { n: builtShare(l) }) : fill(WORDS[c].posterLost, { n: ha(lost) }) });
 const all = () => h('div', { className: 'row' }, link(tongue.t.all931, '#map'), link(tongue.t.toStory, '#home'));
 
 const freshIn = l => D.spots.map(f => f.properties).filter(p => p.kind === 'new' && p.lake === l.id);
 
 export function lakeCard(l) {
-  const t = tongue.t, bad = ['missing', 'shrinking', 'partly'].includes(l.status), gone = l.lost + l.new, state = fill(t.status[l.status], { n: builtShare(l) });
+  const t = tongue.t, bad = ['missing', 'shrinking', 'partly'].includes(l.status), gone = l.lost + l.new, state = fill(t.status[called(l)], { n: builtShare(l) });
   const under = l[tongue.code] ? fill(t.unnamed, { kind: t.kinds[l.kind], near: tongue.code === 'ta' ? l.near_ta || l.near : l.near }) : null;
   return [board(nameOf(l), under), say(state, loud[l.status]), slider(l.box, D.outline.get(l.id)),
     ...actions(l.lat, l.lon, [nameOf(l), state, ...(gone ? [`${t.lost}: ${fill(t.ha, { n: ha(gone) })}`] : [])], bad && posterOf(l, gone, D.status.photos[0]), freshIn(l)),
@@ -160,17 +160,17 @@ export function spotCard({ properties: p, geometry }) {
   const witness = p.witness >= 50 ? t.witness2 : p.kind === 'new' ? fill(t.witness1, { year: D.proof.land_map + 1 }) : t.witness1b;
   const lons = lines(geometry).flat().map(c => c[0]), lats = lines(geometry).flat().map(c => c[1]), since = p.kind === 'new' ? p.photo[0].slice(0, 4) : '2018';
   return [board(nameOf(l)), say(sentence, 'bad'), shot(p), line(witness), line(t.fair, 'note'),
-    ...actions(p.lat, p.lon, [nameOf(l), sentence, witness], { name: c => nameOf(l, c), outline: geometry, then: p.photo[0], now: p.photo[1],
+    ...actions(p.lat, p.lon, [nameOf(l), sentence, witness], { whole: called(l) === 'missing', name: c => nameOf(l, c), outline: geometry, then: p.photo[0], now: p.photo[1],
       box: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], story: c => fill(WORDS[c].posterLost, { n: ha(p.ha) }).replace('2018', since) }, p.kind === 'new' ? [p] : []),
     h('div', { className: 'row' }, link(fill(t.whole, { kind: tongue.code === 'en' ? l.kind : t.kinds[l.kind] }), `#lake-${l.id}`), link(t.all931, '#map'))];
 }
 
-/* The lakes around a spot, nearest first: how many are left says more than one answer. */
-function around(lat, lon, reach = 1000) {
-  const t = tongue.t, dLat = reach / 110574, dLon = dLat / Math.cos(lat * Math.PI / 180), words = { missing: t.legend.missing, shrinking: t.words.shrinking, partly: t.words.partly, here: t.legend.here, small: t.words.small };
-  const near = D.lakes.filter(l => l.box[0] < lon + dLon && l.box[2] > lon - dLon && l.box[1] < lat + dLat && l.box[3] > lat - dLat).map(l => [Check.metres(lat, lon, D.outline.get(l.id)), l]).filter(e => e[0] <= reach).sort((a, b) => a[0] - b[0]).slice(0, 6);
-  if (!near.length) return null;
-  return h('div', { className: 'around' }, h('h2', null, t.around), h('ul', null, near.map(([m, l]) => h('li', null, h('a', { href: `#lake-${l.id}` }, h('b', null, nameOf(l)), h('span', { className: loud[l.status] }, words[l.status]), h('small', null, m ? fill(t.far, { m: metres(m) }) : fill(t.ha, { n: ha(l.ha) })))))));
+/* The lakes around a spot: how many are left says more than one answer. The six nearest, and every one that lost ground. */
+const losing = l => l.status === 'shrinking' || l.status === 'partly';
+function around(lakes) {
+  const t = tongue.t, words = { missing: t.legend.missing, here: t.legend.here, ...t.words };
+  if (!lakes.length) return null;
+  return h('div', { className: 'around' }, h('h2', null, t.around), h('ul', null, lakes.filter(([, l], i) => i < 6 || l.status === 'missing' || losing(l)).map(([m, l]) => h('li', null, h('a', { href: `#lake-${l.id}` }, h('b', null, nameOf(l)), h('span', { className: loud[l.status] }, words[called(l)]), h('small', null, m ? fill(t.far, { m: metres(m) }) : fill(t.ha, { n: ha(l.ha) })))))));
 }
 
 const oldGround = once(async () => {
@@ -190,18 +190,20 @@ export const dot = (lat, lon, r = .00019) => ({ type: 'Polygon', coordinates: [A
 /* Any spot on the map. `asked`: what was typed or tapped, if it was this spot. */
 export async function placeCard(lat, lon, asked) {
   const t = tongue.t, ta = tongue.code === 'ta', seen = Check.waterSeen(lat, lon, D.frame, await oldGround()), near = Check.nearestLake(lat, lon, D.lakes, id => D.outline.get(id));
-  const answer = Check.verdict(seen, near), lake = near && inText(near.lake), m = near && metres(near.metres);
+  const answer = Check.verdict(seen, near), lake = near && inText(near.lake), m = near && metres(near.metres), within = Check.lakesWithin(lat, lon, D.lakes, id => D.outline.get(id));
+  /* A street or an area is bigger than the one spot in its middle. "No lake here" would calm a family for no reason, so say what happened around it. */
+  const gone = within.filter(([, l]) => l.status === 'missing'), [lost, lostWords] = gone.length ? [gone, t.mostlyNear] : [within.filter(([, l]) => losing(l)), t.partlyNear], careful = answer === 'none' && asked?.name && lost.length > 0;
   const area = D.areas.reduce((a, b) => (b[2] - lat) ** 2 + (b[3] - lon) ** 2 < (a[2] - lat) ** 2 + (a[3] - lon) ** 2 ? b : a), areaName = ta ? area[1] || area[0] : area[0];
-  const sentence = { inside: fill(t.inside, { lake }), water: t.seen, close: fill(t.close, { lake: lake && upper(lake), m }), none: t.clear }[answer];
+  const sentence = careful ? fill(lostWords[+(lost.length > 1)], { n: lost.length }) : { inside: fill(t.inside, { lake }), water: t.seen, close: fill(t.close, { lake: lake && upper(lake), m }), none: t.clear }[answer];
   const detail = [answer === 'water' && fill(t.seenMore, { n: seen }), answer !== 'water' && seen >= 5 && fill(t.seenAlso, { n: seen }), answer === 'none' && t.clearMore,
     near && answer !== 'inside' && answer !== 'close' && fill(t.nearest, { lake, m })].filter(Boolean);
   const d = .0042;
   const title = asked?.name ? (ta && asked.ta) || asked.name : asked?.me ? t.here2 : t.tapped, by = asked?.near && !ta ? asked.near : areaName, list = h('div', { className: 'before', hidden: true });
   const ask = button(t.ask, () => { ask.remove(); list.hidden = false; list.scrollIntoView({ behavior: world.calm ? 'auto' : 'smooth', block: 'start' }); }, 'loud', 'tick');
   list.append(h('h2', null, t.beforeTitle), ...checks('card'));
-  return [board(title, title.includes(by) ? null : fill(t.nearBy, { near: by })), say(sentence, { inside: 'bad', water: 'bad', close: 'warn', none: 'good' }[answer]),
-    h('div', { className: 'row' }, ask, near && answer !== 'none' && link(fill(t.seeLake, { lake }), `#lake-${near.lake.id}`)), ...detail.map(x => line(x)), asked?.name && line(t.middle, 'note'),
-    around(lat, lon), slider([lon - d, lat - d, lon + d, lat + d], dot(lat, lon)), list, ...actions(lat, lon, [title, sentence, ...detail]), line(t.beforeNote, 'note'), all()];
+  return [board(title, title.includes(by) ? null : fill(t.nearBy, { near: by })), say(sentence, careful ? 'warn' : { inside: 'bad', water: 'bad', close: 'warn', none: 'good' }[answer]),
+    h('div', { className: 'row' }, ask, careful ? link(fill(t.seeLake, { lake: inText(lost[0][1]) }), `#lake-${lost[0][1].id}`) : near && answer !== 'none' && link(fill(t.seeLake, { lake }), `#lake-${near.lake.id}`)),
+    asked?.name && line(t.middle, 'note'), careful && around(within), ...detail.map(x => line(x)), !careful && around(within), slider([lon - d, lat - d, lon + d, lat + d], dot(lat, lon)), list, ...actions(lat, lon, [title, sentence, ...detail]), line(t.beforeNote, 'note'), all()];
 }
 
 export function mapCard() {

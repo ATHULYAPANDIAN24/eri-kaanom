@@ -41,6 +41,8 @@ export function nameOf(l, code = tongue.code) {
 /* The name inside an English sentence: "the marsh near Karanai", but "Puzhal Lake". */
 export const inText = l => tongue.code === 'en' && !l.en ? `the ${l.kind} near ${l.near}` : nameOf(l);
 export const builtShare = l => Math.min(100, Math.round(100 * l.built_now / l.ha));
+/* On the map a lake counts as missing from half hard ground. In words we say "Missing" only from three quarters, before that "Mostly gone". */
+export const called = l => l.status === 'missing' && builtShare(l) < 75 ? 'mostly' : l.status;
 /* Room for words beside the map: laptops, and phones held sideways. The same rule is in style.css. */
 export const wide = () => innerWidth >= 900 || (innerWidth >= 640 && innerHeight < 520);
 export const column = () => Math.min(476, innerWidth * .54);

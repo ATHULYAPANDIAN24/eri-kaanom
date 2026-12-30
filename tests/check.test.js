@@ -24,6 +24,14 @@ test('old water looks at the nine squares around the spot', () => {
   assert.equal(Check.waterSeen(12.9, 80.2, frame, pixels), 0);
 });
 
+test('the lakes within a kilometre, nearest first', () => {
+  const at = (id, lon) => ({ id, box: [lon, 12.9, lon + .001, 12.901] }), box = ([w, s, e, n]) => ({ type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+  const lakes = [at('far', 80.2105), at('second', 80.205), at('here', 80.2)], found = Check.lakesWithin(12.9005, 80.2005, lakes, id => box(lakes.find(l => l.id === id).box));
+  assert.deepEqual(found.map(([, l]) => l.id), ['here', 'second']);                       // the third is 1,085 metres away
+  assert.equal(found[0][0], 0);
+  assert.ok(Math.abs(found[1][0] - 488) < 3, found[1][0]);
+});
+
 test('the answer', () => {
   const at = m => ({ lake: {}, metres: m });
   assert.equal(Check.verdict(0, at(0)), 'inside');

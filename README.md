@@ -14,11 +14,11 @@ In a hurry? [Watch it in 45 seconds](https://athulyapandian24.github.io/eri-kaan
 
 Homes in Chennai are rented and sold on old lake beds, and the family finds out in the first big rain. The land records are online, but you need a survey number and old land words to read them. A street name gets you nowhere.
 
-Hyderabad's lake agency opened a [lake check for home buyers](https://www.siasat.com/hydraa-launches-portal-to-check-ftl-before-buying-homes-3540671/) in September 2026. In Chennai, paid property sites check one plot at a time. Eri Kaanom is free, starts from the street name and watches 931 lakes, ponds and marshes.
+Hyderabad's lake agency opened a [lake check for home buyers](https://www.siasat.com/hydraa-launches-portal-to-check-ftl-before-buying-homes-3540671/) in September 2026. In Chennai, paid property sites check one plot at a time, and some map today's water. Eri Kaanom is free, starts from the street name and shows how each of 931 lakes, ponds and marshes changed since 2017.
 
 1. **Search** a street, area, school or lake, in English or Tamil. Spelling is forgiven: *velacheri*, *pallikarnai* and *வேளச்சேரி* all work.
 2. **Go there.** The map flies to the spot, over the whole city in 3D. Press play to see the same ground every year from 2017 to this season.
-3. **Get an answer.** Inside a lake, water seen here before, a lake close by, or nothing seen, with the evidence and every lake within a kilometre.
+3. **Get an answer.** Inside a lake, water seen here before, a lake close by, or nothing seen, with the evidence and the lakes within a kilometre. A street or an area is bigger than one spot, so there it also says how many lakes around it turned into hard ground.
 4. **Act.** What to ask before paying, the way to the government's own land check, directions, and a "missing" poster to share. Where ground turned hard this season, there is also a ready letter that asks the government to come and check. You copy it into the Chief Minister's helpline (1100). It blames nobody, and it is not offered for older ground, where families may have lived for years.
 
 ## What it found
@@ -32,7 +32,7 @@ Hyderabad's lake agency opened a [lake check for home buyers](https://www.siasat
 | New spots this season | 40 |
 | Buildings inside lake and marsh outlines | 2,496 in 2016, 4,029 in 2023 |
 
-As of 28 December 2026. The site has today's numbers. "Hard ground" means buildings, roads, concrete or filled soil. It does not always mean houses.
+As of 30 December 2026. The site has today's numbers. "Hard ground" means buildings, roads, concrete or filled soil. It does not always mean houses.
 
 ## It runs by itself
 
@@ -71,12 +71,14 @@ A slow phone gets fewer pixels and calmer water. If even that crawls, or the pho
 
 ## How sure are we?
 
-- We replayed 2022, 2023 and 2024 with only what was known then. Of 37 alarms, 26 are buildings on the independent 2025 land map (`python -m engine.replay`). So about 3 in 10 are not.
+- We replayed 2022, 2023 and 2024 with only the photos of that time. Of all 37 alarms, 26 are buildings on the 2025 land map, which others made (`python -m engine.replay`). So about 3 in 10 are not.
+- Our detector learned from the 2017 and 2023 seasons, and that same map in older years was one of its teachers. So we also trained a copy on 2017 alone and replayed again: 27 of 40 (`python -m engine.replay --strict`).
 - 87% of the land we call lost is also built on in that map.
-- In lakes and a season it never trained on, the detector finds 80% of built ground and wrongly flags 1 to 2% of open lake.
+- In lakes and a season it never trained on, the detector finds 80% of built ground and wrongly flags 1 to 2% of open lake. One look is never enough for us: ground counts as lost only if it was lake or marsh in 2017 and in 2018, and hard in both of the last two finished seasons.
 
 What it cannot do:
 
+- It does not catch everything. It shows only ground that looked hard to us in two seasons in a row, so new fill can take up to a year to appear. The yearly land map has 53 places in lakes that it calls built since 2021 and that were there by 2023; our site shows 15. On the other 38, Google's building map sees a house on only 2, so we wait for our own photos. Bare fill without houses can be among them.
 - It shows what satellites saw. It is not a land record, and it never says who owns a plot or whether work was allowed.
 - A photo square is 10 m wide. Places under half a hectare are listed but not judged.
 - Lakes filled before 1984 do not show up. T. Nagar stands on one.

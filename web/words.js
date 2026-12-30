@@ -25,9 +25,12 @@ const WORDS = {
     homeTitle: 'Tap any lake', homeMap: 'Or tap your own street. We watch {n} lakes, ponds and marshes.', homeNew: 'Show {n} new spots',
     most: 'Biggest losses since 2018', newTitle: 'New this season', newSay: '{n} spots that were lake or marsh now look like buildings or filled ground. Open one to compare its photos, or to ask the government to check it.', all931: 'All lakes',
     status: {
-      missing: 'Missing. {n}% of it is hard ground today.', shrinking: 'Shrinking. Part of it turned into hard ground since 2018.',
+      missing: 'Missing. {n}% of it is hard ground today.', mostly: 'Mostly gone. {n}% of it is hard ground today.', shrinking: 'Shrinking. Part of it turned into hard ground since 2018.',
       partly: 'Partly gone. {n}% of it is hard ground, most of that since before 2018.', here: 'Still here. We see no big loss since 2018.', small: 'Under half a hectare. Too small for us to judge from space.' },
-    words: { shrinking: 'Shrinking', partly: 'Partly gone', small: 'Too small to judge' }, around: 'Lakes within a kilometre', far: '{m} metres away',
+    words: { mostly: 'Mostly gone', shrinking: 'Shrinking', partly: 'Partly gone', small: 'Too small to judge' }, around: 'Lakes within a kilometre',
+    mostlyNear: ['Careful. A lake within a kilometre is mostly hard ground now.', 'Careful. {n} lakes within a kilometre are mostly hard ground now.'],
+    partlyNear: ['Careful. A lake within a kilometre is partly hard ground now.', 'Careful. {n} lakes within a kilometre are partly hard ground now.'],
+    far: '{m} metres away',
     size: 'Size on the map', built: 'Hard ground today', lost: 'Turned to hard ground since 2018', fresh: 'New this season', homes: 'Buildings inside, 2016 to 2023', homesIs: '{a} to {b}',
     water: 'under water on {day}', usual: 'usual for {month}: {n}%', noUsual: 'too few clear photos to say what is usual',
     chart: 'Share of the lake under water, monthly average since 2017', chartNow: 'now', chartSay: '{name} under water since 2017, monthly average: {n} percent in the latest month.',
@@ -62,7 +65,7 @@ const WORDS = {
     proofNote: 'We checked against a yearly land map made by others. It also shows buildings on {n}% of the land we call lost. A new spot is a reason to look, not a verdict.',
     foot: ['Photos: Copernicus Sentinel-2 data, changed by us, from AWS Open Data. Lakes, streets and names: Overture Maps Foundation, © OpenStreetMap contributors. Old water: EC JRC / Google. Land map: Impact Observatory, Microsoft and Esri. Building shapes: Overture Maps. Their heights and first years: Google Open Buildings, 2016 to 2023; both are estimates, and heights are drawn one and a half times as tall. Map drawing: MapLibre.',
       'No login, no tracking. Your location stays on your phone.', 'Eri Kaanom grew out of our DEXATHON 2026 project Neerkatti, which watched one marsh. The code here is new.'],
-    mapLabel: 'Satellite photo of Chennai with its lakes', posterTop: 'MISSING', posterThen: 'Seen in {y}', posterNow: 'Today', posterBuilt: '{n}% of it is hard ground today.', posterLost: '{n} hectares turned into hard ground since 2018.', posterEnd: 'Was your street a lake? Search it.', posterHold: 'Press and hold the picture to save it.', close2: 'Close', posterWait: 'Drawing the poster…', drag: 'Drag to compare {a} and {b}',
+    mapLabel: 'Satellite photo of Chennai with its lakes', posterTop: 'MISSING', posterPart: 'PART MISSING', posterThen: 'Seen in {y}', posterNow: 'Today', posterBuilt: '{n}% of it is hard ground today.', posterLost: '{n} hectares turned into hard ground since 2018.', posterEnd: 'Was your street a lake? Search it.', posterHold: 'Press and hold the picture to save it.', close2: 'Close', posterWait: 'Drawing the poster…', drag: 'Drag to compare {a} and {b}',
   },
   ta: {
     other: 'English', name: 'ஏரி காணோம்', tag: 'ஏரி காணோம்', placeholder: 'தெரு, பகுதி, ஏரி', search: 'தேடு', near: 'அருகில்', play: 'ஆண்டுகளை ஓட்டு', stop: 'நிறுத்து', now: 'இன்று', year: 'ஆண்டு',
@@ -89,9 +92,12 @@ const WORDS = {
     homeTitle: 'எந்த ஏரியையும் தொடுங்கள்', homeMap: 'அல்லது உங்கள் தெருவைத் தொடுங்கள். {n} ஏரி, குளம், சதுப்பு நிலங்களைக் கவனிக்கிறோம்.', homeNew: 'புதிய {n} இடங்களைக் காட்டு',
     most: '2018 முதல் மிகப் பெரிய இழப்புகள்', newTitle: 'இந்தப் பருவத்தில் புதியவை', newSay: 'ஏரியாக அல்லது சதுப்பு நிலமாக இருந்த {n} இடங்கள் இப்போது கட்டடமாக அல்லது நிரப்பிய நிலமாகத் தெரிகின்றன. ஒன்றைத் திறந்து படங்களை ஒப்பிடுங்கள், அல்லது அரசை ஆய்வு செய்யக் கேளுங்கள்.', all931: 'எல்லா ஏரிகளும்',
     status: {
-      missing: 'காணோம். இதன் {n}% இன்று கெட்டி நிலம்.', shrinking: 'சுருங்குகிறது. 2018 முதல் ஒரு பகுதி கெட்டி நிலமாகிவிட்டது.',
+      missing: 'காணோம். இதன் {n}% இன்று கெட்டி நிலம்.', mostly: 'பெரும்பகுதி போய்விட்டது. இதன் {n}% இன்று கெட்டி நிலம்.', shrinking: 'சுருங்குகிறது. 2018 முதல் ஒரு பகுதி கெட்டி நிலமாகிவிட்டது.',
       partly: 'ஒரு பகுதி போய்விட்டது. {n}% கெட்டி நிலம், பெரும்பாலும் 2018க்கு முன்பே.', here: 'இன்னும் இருக்கிறது. 2018 முதல் பெரிய இழப்பு தெரியவில்லை.', small: 'அரை ஹெக்டேருக்கும் குறைவு. விண்வெளியிலிருந்து கணிக்க முடியாத அளவு சிறியது.' },
-    words: { shrinking: 'சுருங்குகிறது', partly: 'ஒரு பகுதி போய்விட்டது', small: 'கணிக்க முடியாத அளவு சிறியது' }, around: 'ஒரு கிலோமீட்டருக்குள் ஏரிகள்', far: '{m} மீட்டர் தொலைவில்',
+    words: { mostly: 'பெரும்பகுதி போய்விட்டது', shrinking: 'சுருங்குகிறது', partly: 'ஒரு பகுதி போய்விட்டது', small: 'கணிக்க முடியாத அளவு சிறியது' }, around: 'ஒரு கிலோமீட்டருக்குள் ஏரிகள்',
+    mostlyNear: ['கவனம். ஒரு கிலோமீட்டருக்குள் ஓர் ஏரியின் பெரும்பகுதி இப்போது கெட்டி நிலம்.', 'கவனம். ஒரு கிலோமீட்டருக்குள் {n} ஏரிகளின் பெரும்பகுதி இப்போது கெட்டி நிலம்.'],
+    partlyNear: ['கவனம். ஒரு கிலோமீட்டருக்குள் ஓர் ஏரியின் ஒரு பகுதி இப்போது கெட்டி நிலம்.', 'கவனம். ஒரு கிலோமீட்டருக்குள் {n} ஏரிகளின் ஒரு பகுதி இப்போது கெட்டி நிலம்.'],
+    far: '{m} மீட்டர் தொலைவில்',
     size: 'வரைபடத்தில் பரப்பளவு', built: 'இன்று கெட்டி நிலம்', lost: '2018 முதல் கெட்டி நிலமானது', fresh: 'இந்தப் பருவத்தில் புதியது', homes: 'உள்ளே கட்டடங்கள், 2016 முதல் 2023', homesIs: '{a} → {b}',
     water: '{day} அன்று நீர் உள்ள பகுதி', usual: '{month} மாத வழக்கம்: {n}%', noUsual: 'வழக்கத்தைச் சொல்ல தெளிவான படங்கள் போதவில்லை',
     chart: 'ஏரியில் எவ்வளவு பகுதியில் நீர், 2017 முதல் மாத சராசரி', chartNow: 'இன்று', chartSay: '{name}: 2017 முதல் நீர் அளவு, இப்போது {n} சதவீதம்.',
@@ -126,7 +132,7 @@ const WORDS = {
     proofNote: 'மற்றவர்கள் தயாரித்த ஆண்டு நில வரைபடத்துடன் ஒப்பிட்டோம். நாங்கள் இழந்தது என்று சொல்லும் நிலத்தில் {n}% அதிலும் கட்டடமாக உள்ளது. புதிய இடம் என்பது பார்க்க ஒரு காரணம், தீர்ப்பு அல்ல.',
     foot: ['படங்கள்: Copernicus Sentinel-2 (நாங்கள் மாற்றியமைத்தவை), AWS Open Data. ஏரிகள், தெருக்கள், பெயர்கள்: Overture Maps Foundation, © OpenStreetMap contributors. பழைய நீர்: EC JRC / Google. நில வரைபடம்: Impact Observatory, Microsoft, Esri. கட்டட வடிவங்கள்: Overture Maps. அவற்றின் உயரமும் முதல் ஆண்டும்: Google Open Buildings, 2016 முதல் 2023 வரை; இரண்டும் மதிப்பீடுகள், உயரம் ஒன்றரை மடங்காக வரையப்பட்டுள்ளது. வரைபடம்: MapLibre.',
       'உள்நுழைவு இல்லை, கண்காணிப்பு இல்லை. உங்கள் இருப்பிடம் உங்கள் போனிலேயே இருக்கும்.', 'ஒரே ஒரு சதுப்பு நிலத்தைக் கவனித்த எங்கள் DEXATHON 2026 திட்டமான நீர்காட்டியிலிருந்து இது வளர்ந்தது. இங்குள்ள நிரல் புதியது.'],
-    mapLabel: 'ஏரிகளுடன் சென்னையின் செயற்கைக்கோள் படம்', posterTop: 'காணவில்லை', posterThen: '{y}இல் பார்த்தது', posterNow: 'இன்று', posterBuilt: 'இதன் {n}% இன்று கெட்டி நிலம்.', posterLost: '2018 முதல் {n} ஹெக்டேர் கெட்டி நிலமானது.', posterEnd: 'உங்கள் தெரு ஏரியாக இருந்ததா? தேடுங்கள்.', posterHold: 'படத்தை அழுத்திப் பிடித்துச் சேமிக்கவும்.', close2: 'மூடு', posterWait: 'போஸ்டர் தயாராகிறது…', drag: '{a}, {b} படங்களை ஒப்பிட இழுக்கவும்',
+    mapLabel: 'ஏரிகளுடன் சென்னையின் செயற்கைக்கோள் படம்', posterTop: 'காணவில்லை', posterPart: 'ஒரு பகுதி காணவில்லை', posterThen: '{y}இல் பார்த்தது', posterNow: 'இன்று', posterBuilt: 'இதன் {n}% இன்று கெட்டி நிலம்.', posterLost: '2018 முதல் {n} ஹெக்டேர் கெட்டி நிலமானது.', posterEnd: 'உங்கள் தெரு ஏரியாக இருந்ததா? தேடுங்கள்.', posterHold: 'படத்தை அழுத்திப் பிடித்துச் சேமிக்கவும்.', close2: 'மூடு', posterWait: 'போஸ்டர் தயாராகிறது…', drag: '{a}, {b} படங்களை ஒப்பிட இழுக்கவும்',
   },
 };
 if (typeof module !== 'undefined') module.exports = WORDS;

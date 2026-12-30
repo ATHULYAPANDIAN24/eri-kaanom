@@ -59,6 +59,13 @@ const Check = (() => {
     }
     return best;
   }
-  return { metres, cell, waterSeen, verdict, nearestLake, inside, rings };
+
+  /* Every lake within `reach` metres, nearest first, as [metres, lake]. */
+  function lakesWithin(lat, lon, lakes, outlineOf, reach = 1000) {
+    const dLat = reach / M_LAT, dLon = dLat / Math.cos(lat * RAD);
+    return lakes.filter(({ box: [w, s, e, n] }) => lon >= w - dLon && lon <= e + dLon && lat >= s - dLat && lat <= n + dLat)
+      .map(l => [metres(lat, lon, outlineOf(l.id)), l]).filter(([m]) => m <= reach).sort((a, b) => a[0] - b[0]);
+  }
+  return { metres, cell, waterSeen, verdict, nearestLake, lakesWithin, inside, rings };
 })();
 if (typeof module !== 'undefined') module.exports = Check;
