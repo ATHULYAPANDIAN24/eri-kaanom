@@ -4,6 +4,8 @@
 
 Live: **https://athulyapandian24.github.io/eri-kaanom/** (English, with Tamil one tap away. No login.)
 
+In a hurry? [Watch it in 45 seconds](https://athulyapandian24.github.io/eri-kaanom/video.mp4).
+
 ![The opening, the answer for Kannagi Nagar, and one marsh in 2017 and in 2026](docs/screens.jpg)
 
 *Eri kaanom* (ஏரி காணோம்) is Tamil for "the lake is missing". It nods to a film joke in which a man reports his missing well to the police.
